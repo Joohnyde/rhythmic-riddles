@@ -101,6 +101,8 @@
             <property name="scope" value="public"/>
         </module>
         <module name="JavadocVariable">
+            <!-- Enum constants may speak for themselves -->
+            <property name="tokens" value="VARIABLE_DEF"/>
             <property name="scope" value="public"/>
         </module>
 

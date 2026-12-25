@@ -4,6 +4,7 @@
  */
 package com.cevapinxile.cestereg.persistence.entity;
 
+import com.cevapinxile.cestereg.api.prep.dto.request.SaveSongRequest;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -74,6 +75,14 @@ public class SongEntity implements Serializable {
 
   public SongEntity(UUID id) {
     this.id = id;
+  }
+
+  public SongEntity(UUID id, SaveSongRequest request) {
+    this.id = id;
+    this.authors = request.authors();
+    this.name = request.title();
+    this.snippetDuration = request.snippet().durationSeconds();
+    this.answerDuration = request.answer().durationSeconds();
   }
 
   public UUID getId() {
