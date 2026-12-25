@@ -1,5 +1,6 @@
-import { APIRequestContext, expect } from '@playwright/test';
+import { APIRequestContext, APIResponse, expect } from '@playwright/test';
 import { BACKEND_URL } from './env';
+import { retryRoomBusy } from './room-busy-retry';
 
 export type Team = { id: string; name: string; image?: string; buttonCode?: string };
 
@@ -61,17 +62,22 @@ export async function tryCreateInvalidTeam(
   return response.status();
 }
 
+/** A connecting TV briefly locks the room, so room mutations may need a retry. */
+function roomStatus(send: () => Promise<APIResponse>): Promise<number> {
+  return retryRoomBusy(async () => (await send()).status());
+}
+
 export async function pickAlbum(
   request: APIRequestContext,
   roomCode: string,
   categoryId: string,
   teamId: string | null,
 ): Promise<number> {
-  const response = await request.put(
-    `${BACKEND_URL}/api/v1/games/${roomCode}/categories/${categoryId}/pick`,
-    { data: { teamId } },
+  return roomStatus(() =>
+    request.put(`${BACKEND_URL}/api/v1/games/${roomCode}/categories/${categoryId}/pick`, {
+      data: { teamId },
+    }),
   );
-  return response.status();
 }
 
 export async function startCategory(
@@ -79,10 +85,9 @@ export async function startCategory(
   roomCode: string,
   categoryId: string,
 ): Promise<number> {
-  const response = await request.post(
-    `${BACKEND_URL}/api/v1/games/${roomCode}/categories/${categoryId}/start`,
+  return roomStatus(() =>
+    request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/categories/${categoryId}/start`),
   );
-  return response.status();
 }
 
 export async function createInterrupt(
@@ -90,10 +95,11 @@ export async function createInterrupt(
   roomCode: string,
   teamId: string | null,
 ): Promise<number> {
-  const response = await request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/interrupts`, {
-    data: { teamId },
-  });
-  return response.status();
+  return roomStatus(() =>
+    request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/interrupts`, {
+      data: { teamId },
+    }),
+  );
 }
 
 export async function answerInterrupt(
@@ -102,11 +108,11 @@ export async function answerInterrupt(
   answerId: string,
   correct: boolean,
 ): Promise<number> {
-  const response = await request.post(
-    `${BACKEND_URL}/api/v1/games/${roomCode}/interrupts/${answerId}/answer`,
-    { data: { correct } },
+  return roomStatus(() =>
+    request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/interrupts/${answerId}/answer`, {
+      data: { correct },
+    }),
   );
-  return response.status();
 }
 
 export async function resolveSystemInterrupt(
@@ -114,11 +120,11 @@ export async function resolveSystemInterrupt(
   roomCode: string,
   scheduleId: string,
 ): Promise<number> {
-  const response = await request.post(
-    `${BACKEND_URL}/api/v1/games/${roomCode}/interrupts/system/resolve`,
-    { data: { scheduleId } },
+  return roomStatus(() =>
+    request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/interrupts/system/resolve`, {
+      data: { scheduleId },
+    }),
   );
-  return response.status();
 }
 
 export async function replaySchedule(
@@ -126,10 +132,9 @@ export async function replaySchedule(
   roomCode: string,
   scheduleId: string,
 ): Promise<number> {
-  const response = await request.post(
-    `${BACKEND_URL}/api/v1/games/${roomCode}/schedules/${scheduleId}/replay`,
+  return roomStatus(() =>
+    request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/schedules/${scheduleId}/replay`),
   );
-  return response.status();
 }
 
 export async function revealSchedule(
@@ -137,13 +142,11 @@ export async function revealSchedule(
   roomCode: string,
   scheduleId: string,
 ): Promise<number> {
-  const response = await request.post(
-    `${BACKEND_URL}/api/v1/games/${roomCode}/schedules/${scheduleId}/reveal`,
+  return roomStatus(() =>
+    request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/schedules/${scheduleId}/reveal`),
   );
-  return response.status();
 }
 
 export async function nextSchedule(request: APIRequestContext, roomCode: string): Promise<number> {
-  const response = await request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/schedules/next`);
-  return response.status();
+  return roomStatus(() => request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/schedules/next`));
 }
