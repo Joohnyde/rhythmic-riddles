@@ -283,7 +283,8 @@ Then the UI should simply continue playback at `seek`.
 
 ### UI behavior
 
-- Display leaderboard / winners.
+- Display the podium and the remaining standings on both clients, ranked by score.
+- Teams with equal scores keep the order sent by the backend.
 
 ## Stage transitions and safety gates
 

@@ -26,7 +26,8 @@ The TV app is the public display shown to the audience. It is intentionally “r
 
 ### Winner
 
-- final leaderboard
+- podium with the top three teams, revealed from third to first place
+- scores of the remaining teams, scrolling automatically if they do not fit
 
 ## Safety rule (no answer leaks)
 

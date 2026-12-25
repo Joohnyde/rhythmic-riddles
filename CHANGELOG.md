@@ -11,6 +11,90 @@ published release version from the development source version.
 
 ## [Unreleased]
 
+## [0.3.0] - UI Overhaul Release - 2026-12-25
+
+### Added
+
+- Complete visual overhaul of the Admin and TV applications across all four game stages, built on one shared Rhythmic Riddles visual identity.
+- USB buzzer receiver support with automatic serial discovery, reconnection, and routing of physical buzzer presses into the active game.
+- TV playback synchronization, so the Admin countdown starts only after the TV has actually started playing the snippet.
+- Native desktop startup splash shown while the packaged application is starting.
+- Added the current album cover, album name, and picking team to song-round recovery and `song_next` payloads.
+- Added the admin-only `button_clicked` WebSocket event for linking an unassigned buzzer to a team in the lobby.
+- Added the TV playback registration and acknowledgement endpoints under `/api/v1/games/{roomCode}/delays`, reusing the existing error taxonomy.
+
+### Visual Identity
+
+- Tailwind-based design system with a documented brand palette, semantic color tokens, shared radii, shadows, and reusable button and input primitives.
+- Novecento Sans typography bundled with the application, so no external font service is required.
+- Reusable branded logo and lettering components shared by the home pages and game stages.
+- Redesigned Admin and TV home pages with a shared background, room-code entry, and connection feedback.
+- Refreshed application icons for the browser and the packaged desktop applications.
+
+### Stage 0 – Lobby
+
+- Redesigned Admin lobby with a team creation form, team list, and room controls.
+- Team icon selection with unique icons per room, generated automatically from the tracked icon directory.
+- Team accent colors derived from the icon filename and reused consistently across all later stages.
+- Buzzer linking directly from the team form, protected by a double-click confirmation.
+- Animated TV lobby presenting teams along music lines, with automatic paging for larger rooms.
+
+### Stage 1 – Album Selection
+
+- Redesigned album cards with cover artwork, picking team, and clear distinction of already played albums.
+- Confirmation dialog before an album is selected.
+- Animated focus transition from the album grid to the selected album on both Admin and TV.
+- Responsive TV album carousel that loops only when the albums do not fit on the screen.
+- Stable album ordering across live selection, refresh, and reconnect.
+
+### Stage 2 – Song Round
+
+- Redesigned Admin song round with dedicated views for waiting, playing, answering, revealed, finished, and interrupted states.
+- Redesigned TV song round with team scores on both sides of a central countdown clock.
+- Animated score changes, answer verdicts, and celebration of the team that answered correctly.
+- Album artwork and picking team displayed on both clients throughout the round.
+- Team score layout adapting to the number of teams in the room.
+
+### Stage 3 – Winner
+
+- Shared winner scene for Admin and TV with a gold, silver, and bronze podium.
+- Animated reveal from third to first place that adapts to games with fewer than three teams.
+- Final standings for the remaining teams, looping automatically when they do not fit on the screen.
+- Responsive podium layout that keeps team names and scores readable on smaller screens.
+
+### Desktop Packaging
+
+- Startup splash displaying branded artwork, a loading animation, and the latest startup log lines.
+- Native error dialog when the application fails to start, instead of a silent exit.
+- Splash artwork generated from the Angular application during production builds.
+- Linux application launcher that starts the bundled Java runtime directly.
+- Improved Linux packaging on distributions such as Fedora, where the installed JDK does not provide `jmods`.
+- Skipped browser launch and splash display in headless environments.
+
+### Testing
+
+- Expanded the frontend unit and component test suite across all game stages, covering:
+    - Signal Store state, recovery, and reconnect behavior
+    - team creation, icon allocation, and buzzer linking
+    - album ordering, focus animation, image loading, and carousel layout
+    - playback registration, retries, countdown timing, and score animations
+    - winner ranking, podium reveal order, and standings
+- Added full-product Playwright journeys driving complete games through the real Admin and TV interfaces, including scoring, album rotation, disconnect recovery, and final results.
+- Added browser-level coverage of the TV playback handshake and winner page layout.
+- Added serial receiver tests covering device discovery, message framing, disconnects, and cleanup.
+- Added PostgreSQL-backed coverage for playback delays, overlapping interrupts, and timeline calculation.
+- Extended WebSocket schema contracts and recovery fixtures with the new playback, buzzer, and album payloads.
+- Extended catalog consistency checks to verify frontend unit tests alongside Playwright tests.
+
+### Changed
+
+- Seek calculation now subtracts the union of TV loading time and all interrupts, so nested or overlapping pauses are counted only once.
+- Moved the scoreboard off the Admin song round; live scores are now presented on the TV.
+- Distinguished in-app navigation from browser refresh and tab closing in the WebSocket lifecycle, so intentional navigation does not create a technical interrupt.
+- Rejected outdated TV playback attempts using client timestamps, preventing delayed requests from affecting a newer replay.
+- Respected the reduced-motion preference across animated screens.
+- Updated API, WebSocket, database, recovery, asset, and testing documentation to describe the new playback, buzzer, and presentation behavior.
+
 ## [0.2.0] - Foundation Release - 2026-08-10
 
 ### Added
