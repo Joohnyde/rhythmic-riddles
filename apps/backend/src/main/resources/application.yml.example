@@ -4,6 +4,10 @@ app:
   assets:
     base-dir: ../../data
 
+server:
+  tomcat:
+    max-swallow-size: 32MB
+
 spring:
   datasource:
     password: change_me #MOCK

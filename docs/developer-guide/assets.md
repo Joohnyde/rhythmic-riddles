@@ -38,6 +38,7 @@ Bound using:
 @ConfigurationProperties(prefix = "app.assets")
 public class AssetProperties {
     private String baseDir;
+    private DataSize maxFileSize = DataSize.ofMegabytes(25);
 }
 ```
 
@@ -58,6 +59,8 @@ Under `base-dir` the expected structure is:
 ```
 data/
   audio/
+    temp/
+      <draftId>.mp3
     snippets/
       <songId>.mp3
     answers/
@@ -83,12 +86,12 @@ This matches `LocalAssetGateway` exactly.
 Current implementation:
 
 ```text
-AudioAssetController -> SongServiceImpl  --+
-                                          +-> AssetGateway -> LocalAssetGateway
-ImageAssetController -> ImageServiceImpl --+
+AudioAssetController -> SongServiceImpl       --+
+SongEditorController -> SongEditorServiceImpl --+-> AssetGateway -> LocalAssetGateway
+ImageAssetController -> ImageServiceImpl      --+
 ```
 
-The gateway returns raw `byte[]` for MP3 assets and an `ImageAsset` record for images. `ImageAsset` carries both the exact bytes and the MIME type selected from the resolved extension, so HTTP code does not need to guess the image format.
+The gateway returns raw `byte[]` for snippet and answer MP3s, a `Resource` for draft MP3s so the player can seek, and an `ImageAsset` record for images. `ImageAsset` carries both the exact bytes and the MIME type selected from the resolved extension, so HTTP code does not need to guess the image format.
 
 Example:
 
@@ -302,3 +305,25 @@ The asset system is:
 - Environment-agnostic (via configuration)
 
 It balances pragmatism (3-dev team) with professional architectural discipline.
+
+---
+
+## Song Editor Drafts
+
+The song editor keeps the uploaded MP3 in `audio/temp` until it is saved or discarded. Only one draft
+exists at a time. A new file is first written to `audio/draft.part` and replaces the previous draft
+only after it was validated, so a rejected upload keeps the previous draft.
+
+The draft survives a page refresh and an application restart. `GET /api/v1/song-editor/drafts/current`
+returns its ID, so the editor can continue where it stopped.
+
+Saving crops the snippet and the answer out of the draft without re-encoding. MP3s can only be cut
+between frames, so clips are accurate to about 50 ms.
+
+The song and both clips are saved together. If saving fails, no song is created and the draft stays
+available. Clips are removed when writing them fails, but not when the database commit fails, because
+the commit may have succeeded with only its reply lost. Unused clips are overwritten by the next try.
+
+Only MP3s sampled at 32 kHz or more and shorter than 10 minutes are accepted. The size limit is
+`app.assets.max-file-size` (25 MB by default). Spring has its own upload limit of 1 MB, so
+`spring.servlet.multipart.max-file-size` must be raised to match, as in `application.yml.example`.
