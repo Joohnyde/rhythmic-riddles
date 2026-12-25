@@ -1,0 +1,317 @@
+:host {
+  /* Medal colors only exist on this screen, so they are not part of the global theme. */
+  --medal-gold: #ffca35;
+  --medal-gold-highlight: #fff5a8;
+  --medal-silver: #a6cfff;
+  --medal-silver-highlight: #eef7ff;
+  --medal-bronze: var(--warm);
+  --medal-bronze-highlight: var(--color-warm-300);
+
+  display: block;
+  min-height: 100dvh;
+}
+
+.winner-scene__content {
+  padding: clamp(12px, 2dvh, 26px) clamp(18px, 3.5vw, 58px);
+}
+
+.winner-scene__podium {
+  gap: clamp(8px, 1.5vw, 23px);
+  height: clamp(280px, 42dvh, 450px);
+  margin-top: 64px; /* Leaves room for the crown. */
+  border-bottom: 2px solid var(--border-subtle);
+}
+
+.winner-scene__pedestal {
+  grid-row: 1;
+  --tier-glow: color-mix(in srgb, var(--tier-edge) 45%, transparent);
+}
+
+.winner-scene__pedestal--silver {
+  --tier-color: var(--medal-silver);
+  --tier-highlight: var(--medal-silver-highlight);
+  --tier-edge: var(--color-secondary-300);
+  grid-column: 1;
+  height: 75%;
+}
+
+.winner-scene__pedestal--gold {
+  --tier-color: var(--medal-gold);
+  --tier-highlight: var(--medal-gold-highlight);
+  --tier-edge: var(--medal-gold);
+  grid-column: 2;
+  height: 100%;
+}
+
+.winner-scene__pedestal--bronze {
+  --tier-color: var(--medal-bronze);
+  --tier-highlight: var(--medal-bronze-highlight);
+  --tier-edge: var(--color-primary-400);
+  grid-column: 3;
+  height: 62%;
+}
+
+/* Step content is sized in cqh, so it always fits the height of its own step. */
+.winner-scene__step {
+  container-type: size;
+  border: clamp(2px, 0.22vw, 3px) solid var(--tier-edge);
+  border-bottom: 0;
+  border-radius: clamp(14px, 2vw, 28px) clamp(14px, 2vw, 28px) 0 0;
+  background: linear-gradient(180deg, var(--surface), var(--color-cosmic-975)) padding-box;
+  box-shadow:
+    0 0 14px var(--tier-glow),
+    0 0 32px color-mix(in srgb, var(--tier-edge) 18%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--tier-color) 9%, transparent);
+  transform-origin: center bottom;
+  animation: winner-step-grow 1.5s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay) both;
+}
+
+.winner-scene__step-glow {
+  background:
+    radial-gradient(
+      ellipse at 48% 84%,
+      color-mix(in srgb, var(--tier-highlight) 44%, transparent),
+      transparent 76%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--tier-color) 43%, var(--background)),
+      color-mix(in srgb, var(--tier-highlight) 27%, var(--surface)) 52%,
+      color-mix(in srgb, var(--team-color) 32%, var(--background))
+    );
+  opacity: 0.72;
+  animation: winner-medal-fill 1.05s ease-in-out calc(var(--reveal-delay) + 1.25s) backwards;
+}
+
+/* Light sweeping once across the step after it has grown. */
+.winner-scene__step::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: -6% auto -6% -52%;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--tier-highlight) 73%, transparent) 52%,
+    transparent
+  );
+  filter: blur(17px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: winner-medal-shine 1.35s ease-in-out calc(var(--reveal-delay) + 1.55s) both;
+}
+
+.winner-scene__step-content {
+  gap: 2cqh;
+  animation: winner-team-appear 0.7s ease-out calc(var(--reveal-delay) + 1.4s) backwards;
+}
+
+.winner-scene__podium-icon {
+  width: min(54px, 18cqh);
+  height: min(54px, 18cqh);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--team-color) 62%, transparent));
+}
+
+.winner-scene__podium-name {
+  color: var(--tier-highlight);
+  font-size: min(clamp(13px, 1.6vw, 23px), 12cqh);
+  line-height: 1.2;
+  text-shadow: 0 0 12px var(--tier-glow);
+}
+
+.winner-scene__place {
+  color: var(--tier-color);
+  font-family: Arial, sans-serif;
+  font-size: min(155px, 34cqh);
+  font-weight: 900;
+  letter-spacing: -0.09em;
+  line-height: 0.95;
+  text-shadow:
+    0 0 15px var(--tier-glow),
+    0 3px 3px rgb(0 0 0 / 65%);
+}
+
+.winner-scene__pedestal--gold .winner-scene__place {
+  font-size: min(190px, 44cqh);
+}
+
+.winner-scene__podium-points {
+  gap: clamp(5px, 0.6vw, 9px);
+  color: var(--tier-highlight);
+  line-height: 1;
+  filter: drop-shadow(0 0 9px var(--tier-glow));
+}
+
+.winner-scene__podium-score {
+  font-family: Arial, sans-serif;
+  font-size: min(clamp(22px, 2.9vw, 46px), 18cqh);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  text-shadow:
+    0 1px 3px var(--background),
+    0 0 16px var(--tier-glow);
+}
+
+.winner-scene__pedestal--gold .winner-scene__podium-score {
+  font-size: min(clamp(24px, 3.6vw, 56px), 18cqh);
+}
+
+.winner-scene__podium-unit {
+  font-size: clamp(9px, 0.95vw, 15px);
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.winner-scene__crown {
+  position: absolute;
+  top: -52px;
+  left: 50%;
+  width: clamp(45px, 6.5vw, 85px);
+  height: 54px;
+  fill: var(--medal-gold);
+  filter: drop-shadow(0 0 12px var(--tier-glow));
+  transform: translateX(-50%);
+  animation: winner-crown-appear 0.7s cubic-bezier(0.15, 0.9, 0.2, 1)
+    calc(var(--reveal-delay) + 1.95s) backwards;
+}
+
+.winner-scene__standings {
+  --row-height: clamp(38px, 6dvh, 66px);
+
+  margin-top: clamp(16px, 3dvh, 34px);
+  animation: winner-team-appear 0.65s ease-out 7s backwards;
+}
+
+/* Longer lists show three rows at a time and loop through the rest. */
+.winner-scene__standings--auto {
+  height: calc(var(--row-height) * 3 + 20px);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 94%, transparent);
+}
+
+/* The gap separates the last team from the first one of the next cycle. Both copies are equally
+   high, so moving the track by half its height loops without a jump. */
+.winner-scene__standings--auto .winner-scene__standings-set {
+  padding-bottom: clamp(64px, 9dvh, 104px);
+}
+
+.winner-scene__standings--auto .winner-scene__standings-track {
+  animation: winner-standings-loop var(--scroll-duration) linear 7.75s infinite;
+  will-change: transform;
+}
+
+.winner-scene__standing {
+  gap: clamp(9px, 1.2vw, 16px);
+  height: var(--row-height);
+  padding-inline: clamp(12px, 1.2vw, 19px);
+  border-color: var(--team-color);
+  color: var(--team-color);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--team-color) 35%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--team-color) 12%, var(--color-cosmic-975)),
+    var(--background) 80%
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--team-color) 23%, transparent);
+}
+
+.winner-scene__standing-rank {
+  min-width: 2.2ch;
+  font-size: clamp(13px, 1.2vw, 18px);
+}
+
+.winner-scene__standing-icon {
+  width: calc(var(--row-height) * 0.62);
+  height: calc(var(--row-height) * 0.62);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--team-color) 50%, transparent));
+}
+
+.winner-scene__standing-name {
+  font-size: clamp(15px, 1.6vw, 25px);
+}
+
+.winner-scene__standing-score {
+  font-family: Arial, sans-serif;
+  font-size: clamp(20px, 2vw, 32px);
+}
+
+@keyframes winner-step-grow {
+  0% {
+    transform: scaleY(0.02);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+}
+
+@keyframes winner-medal-fill {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes winner-medal-shine {
+  0% {
+    transform: translateX(-100%) skewX(-18deg);
+    opacity: 0;
+  }
+  18%,
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateX(760%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes winner-standings-loop {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes winner-team-appear {
+  from {
+    transform: translateY(18px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes winner-crown-appear {
+  from {
+    transform: translate(-50%, 17px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winner-scene__step,
+  .winner-scene__step-glow,
+  .winner-scene__step::after,
+  .winner-scene__step-content,
+  .winner-scene__crown,
+  .winner-scene__standings,
+  .winner-scene__standings--auto .winner-scene__standings-track {
+    animation: none;
+  }
+
+  /* Without the loop, the remaining teams are reached by scrolling. */
+  .winner-scene__standings--auto {
+    overflow-y: auto;
+    pointer-events: auto;
+    mask-image: none;
+  }
+
+  .winner-scene__standings--auto .winner-scene__standings-set {
+    padding-bottom: 0;
+  }
+
+  .winner-scene__standings-set[aria-hidden='true'] {
+    display: none;
+  }
+}

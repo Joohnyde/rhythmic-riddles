@@ -1,15 +1,9 @@
-<main class="page shell" data-testid="tv-winner-page">
-  @let vm = store.vm();
+@let vm = store.vm();
 
-  <header>
-    <p class="kicker">Final</p>
-    <h1 class="title">Winner</h1>
-  </header>
-  <section class="grid">
-    @for (score of vm.scores; track score.teamId) {
-      <article class="card header" [attr.data-testid]="'tv-winner-team-row-' + score.teamId">
-        <strong>{{ score.name }}</strong><span>{{ score.score }}</span>
-      </article>
-    }
-  </section>
-</main>
+<rr-winner-scene
+  [podium]="vm.podium"
+  [others]="vm.others"
+  [roomCode]="session.code"
+  surface="tv"
+  data-testid="tv-winner-page"
+/>

@@ -140,9 +140,8 @@ test.describe.serial('Full product journeys', () => {
       await expectScore(recoveredTv.page, teamA, 30);
       await expect(recoveredTv.page.getByTestId('tv-song-bravo-team')).toContainText(teamA.name);
       await next(session.admin);
-      await expect(session.admin.getByTestId(`admin-winner-team-row-${teamA.id}`)).toContainText(
-        '30',
-      );
+      await expectPodiumPlace(session.admin, 1, teamA, 30);
+      await expectPodiumPlace(recoveredTv.page, 1, teamA, 30);
     } finally {
       await recoveredTv?.close().catch(() => undefined);
       await session.close();
@@ -334,12 +333,26 @@ async function expectWinner(
   runnerUpScore: number,
 ): Promise<void> {
   for (const page of [session.admin, session.tv.page]) {
-    await expect(page.getByText('Winner', { exact: true })).toBeVisible();
-    await expect(page.locator(`[data-testid$="winner-team-row-${winner.id}"]`)).toContainText(
-      `${winner.name}${winnerScore}`,
-    );
-    await expect(page.locator(`[data-testid$="winner-team-row-${runnerUp.id}"]`)).toContainText(
-      `${runnerUp.name}${runnerUpScore}`,
-    );
+    await expect(page.getByRole('heading', { name: 'WINNERS' })).toBeVisible();
+    await expectPodiumPlace(page, 1, winner, winnerScore);
+    await expectPodiumPlace(page, 2, runnerUp, runnerUpScore);
   }
+}
+
+async function expectPodiumPlace(
+  page: ProductSession['admin'],
+  place: number,
+  team: ProductTeam,
+  score: number,
+): Promise<void> {
+  const row = page.locator(`[data-testid$="-winner-team-row-${team.id}"]`);
+  const name = row.locator('.winner-scene__podium-name');
+  const points = row.locator(`[data-testid$="-winner-podium-score-${place}"]`);
+
+  await expect(name).toHaveText(team.name);
+  await expect(points).toHaveText(String(score));
+  await expect(row.locator('.winner-scene__step')).toHaveCSS('opacity', '1');
+  await expect(row.locator('.winner-scene__step-content')).toHaveCSS('opacity', '1');
+  await expect(name).toBeInViewport({ ratio: 1 });
+  await expect(points).toBeInViewport({ ratio: 1 });
 }

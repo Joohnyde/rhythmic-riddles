@@ -6,6 +6,8 @@ export type FixtureStage = 'LOBBY' | 'ALBUMS' | 'SONGS_LISTENING' | 'SONGS_REVEA
 export type FixtureBuildOptions = {
   roomPrefix?: string;
   categoryCount?: number;
+  /** Total number of teams. The first two are always Team A and Team B. */
+  teamCount?: number;
   maxAlbums?: number;
   /** Optional deterministic album names, indexed by category, for order/recovery UI tests. */
   categoryNames?: readonly string[];
@@ -307,6 +309,12 @@ export function buildGameFixture(
     buttonCode: `E2EB-${Date.now()}`,
     image: 'https://example.com/e2e-b.png',
   };
+  const otherTeams = Array.from({ length: (options.teamCount ?? 2) - 2 }, (_, index) => ({
+    id: uuid(),
+    name: `E2E Team ${index + 3}`,
+    buttonCode: `E2E${index + 3}-${Date.now()}`,
+    image: `https://example.com/e2e-${index + 3}.png`,
+  }));
   const stage = stageOf(type);
   const times = fixtureTimes(options);
   const categoryCount = options.categoryCount ?? 3;
@@ -396,7 +404,7 @@ export function buildGameFixture(
     type,
     roomCode: code,
     gameId: uuid(),
-    teams: [teamA, teamB],
+    teams: [teamA, teamB, ...otherTeams],
     categories,
     currentScheduleId: stage === 2 ? currentCategory.scheduleIds[0] : undefined,
     nextScheduleId: stage === 2 ? currentCategory.scheduleIds[1] : undefined,
