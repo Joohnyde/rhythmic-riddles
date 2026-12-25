@@ -99,7 +99,13 @@ When snippet ends without a correct answer, Admin can:
 
 ## Stage 3 – Winner
 
-TV shows final rankings.
+Admin and TV both show the final rankings:
+
+- the top three teams are revealed on a podium, from third to first place
+- the remaining teams appear below the podium a few seconds later
+- if more than three teams remain, their list scrolls automatically
+
+The full reveal takes about 8 seconds.
 
 Admin ends the game session.
 
