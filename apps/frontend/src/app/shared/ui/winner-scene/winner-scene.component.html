@@ -1,0 +1,131 @@
+<main
+  class="winner-scene relative isolate min-h-dvh overflow-hidden bg-cosmic-975 text-foreground"
+  [attr.data-surface]="surface()"
+>
+  <div
+    class="pointer-events-none absolute inset-0 bg-center bg-no-repeat opacity-[0.54] [background-size:100%_100%]"
+    style="background-image: url('/images/background_admin_lobby.jpg')"
+    aria-hidden="true"
+  ></div>
+
+  <div class="winner-scene__content relative z-10 flex min-h-dvh flex-col items-center">
+    <header class="flex w-full flex-col items-center text-center">
+      <p class="text-sm font-semibold uppercase tracking-[0.18em] text-primary-500">
+        ROOM: <span class="text-primary-200">{{ roomCode() }}</span>
+      </p>
+      <h1><rr-brand-lettering class="mt-0.5" text="WINNERS" [height]="72" /></h1>
+    </header>
+
+    @if (podium().length > 0) {
+      <section
+        class="winner-scene__podium grid w-full max-w-[910px] grid-cols-3 items-end"
+        aria-label="Top three teams"
+        data-testid="winner-podium"
+      >
+        @for (standing of podium(); track standing.teamId) {
+          <article
+            class="winner-scene__pedestal relative min-w-0"
+            [class.winner-scene__pedestal--gold]="standing.place === 1"
+            [class.winner-scene__pedestal--silver]="standing.place === 2"
+            [class.winner-scene__pedestal--bronze]="standing.place === 3"
+            [style.--team-color]="teamColor(standing.image)"
+            [style.--reveal-delay]="revealDelay(standing.place)"
+            [attr.data-testid]="surface() + '-winner-team-row-' + standing.teamId"
+            [attr.aria-label]="podiumLabel(standing)"
+          >
+            @if (standing.place === 1) {
+              <svg class="winner-scene__crown" viewBox="0 0 100 72" aria-hidden="true">
+                <path d="M9 55 3 17 26 34 50 4 74 34 97 17 91 55Z" />
+                <path d="M10 62h80v8H10z" />
+                <circle cx="3" cy="13" r="5" />
+                <circle cx="50" cy="5" r="5" />
+                <circle cx="97" cy="13" r="5" />
+              </svg>
+            }
+            <div class="winner-scene__step absolute inset-0 isolate overflow-hidden">
+              <div
+                class="winner-scene__step-glow pointer-events-none absolute inset-0 z-[1]"
+                aria-hidden="true"
+              ></div>
+              <div
+                class="winner-scene__step-content absolute inset-2 z-[3] flex flex-col items-center text-center"
+              >
+                <img
+                  class="winner-scene__podium-icon flex-none object-contain"
+                  [src]="standing.image"
+                  alt=""
+                />
+                <strong class="winner-scene__podium-name w-full flex-none truncate">{{
+                  standing.name
+                }}</strong>
+                <span
+                  class="winner-scene__place"
+                  aria-hidden="true"
+                  [attr.data-testid]="surface() + '-winner-podium-place-' + standing.place"
+                  >{{ standing.place }}</span
+                >
+                <strong class="winner-scene__podium-points mt-auto flex flex-none items-baseline">
+                  <span
+                    class="winner-scene__podium-score tabular-nums"
+                    [attr.data-testid]="surface() + '-winner-podium-score-' + standing.place"
+                    >{{ standing.score }}</span
+                  >
+                  <span class="winner-scene__podium-unit">PTS</span>
+                </strong>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+
+      @if (others().length > 0) {
+        <section
+          class="winner-scene__standings w-full max-w-[670px] px-2.5"
+          [class.winner-scene__standings--auto]="autoScroll()"
+          [style.--scroll-duration]="scrollDuration()"
+          aria-label="Remaining team standings"
+          data-testid="winner-remaining-standings"
+        >
+          <div class="winner-scene__standings-track flex flex-col">
+            @for (isDuplicate of autoScroll() ? [false, true] : [false]; track $index) {
+              <div
+                class="winner-scene__standings-set grid gap-2.5"
+                [attr.aria-hidden]="isDuplicate ? 'true' : null"
+              >
+                @for (standing of others(); track standing.teamId) {
+                  <article
+                    class="winner-scene__standing flex items-center rounded-card border-2"
+                    [style.--team-color]="teamColor(standing.image)"
+                    [attr.data-testid]="
+                      isDuplicate ? null : surface() + '-winner-team-row-' + standing.teamId
+                    "
+                  >
+                    <span
+                      class="winner-scene__standing-rank flex-none font-semibold text-cosmic-300"
+                      >{{ standing.place }}.</span
+                    >
+                    <img
+                      class="winner-scene__standing-icon flex-none object-contain"
+                      [src]="standing.image"
+                      alt=""
+                    />
+                    <strong class="winner-scene__standing-name min-w-0 flex-1 truncate">{{
+                      standing.name
+                    }}</strong>
+                    <strong class="winner-scene__standing-score flex-none tabular-nums">{{
+                      standing.score
+                    }}</strong>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+    } @else {
+      <p class="mt-[20vh] text-center text-2xl text-primary-200" role="status">
+        Waiting for final scores…
+      </p>
+    }
+  </div>
+</main>

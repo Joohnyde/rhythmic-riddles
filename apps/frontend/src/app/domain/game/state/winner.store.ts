@@ -8,12 +8,26 @@ import { ClientSurface } from '../models/client-surface.model';
 import { routeForStage } from '../models/game-stage.model';
 import { TeamScore } from '../models/team-score.model';
 
+const PODIUM_SIZE = 3;
+
 interface WinnerState {
   readonly scores: readonly TeamScore[];
 }
 
-interface WinnerVm extends WinnerState {
-  readonly winner: TeamScore | null;
+export interface WinnerStanding extends TeamScore {
+  readonly place: number;
+}
+
+interface WinnerVm {
+  readonly podium: readonly WinnerStanding[];
+  readonly others: readonly WinnerStanding[];
+}
+
+/** Equal scores keep the order sent by the server. */
+function rankTeams(scores: readonly TeamScore[]): readonly WinnerStanding[] {
+  return [...scores]
+    .sort((left, right) => right.score - left.score)
+    .map((team, index) => ({ ...team, place: index + 1 }));
 }
 
 function createInitialWinnerState(): WinnerState {
@@ -29,21 +43,22 @@ export class WinnerStore {
   private sub?: Subscription;
 
   readonly vm = computed<WinnerVm>(() => {
-    const scores = this.state().scores;
+    const standings = rankTeams(this.state().scores);
     return {
-      scores,
-      winner: scores.length > 0 ? [...scores].sort((a, b) => b.score - a.score)[0] : null,
+      podium: standings.slice(0, PODIUM_SIZE),
+      others: standings.slice(PODIUM_SIZE),
     };
   });
 
   connect(messages$: Observable<GameServerMessage>, surface: ClientSurface): void {
-    this.sub?.unsubscribe();
+    this.disconnect();
     this.sub = messages$.subscribe((message) => this.handleMessage(message, surface));
   }
 
   disconnect(): void {
     this.sub?.unsubscribe();
     this.sub = undefined;
+    this.state.set(createInitialWinnerState());
   }
 
   private handleMessage(message: DefaultMessage, surface: ClientSurface): void {

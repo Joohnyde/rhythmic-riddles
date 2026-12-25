@@ -75,6 +75,30 @@ test.describe('Winner transition', () => {
     });
   });
 
+  test('winner page fits six teams', async ({ browser, request }) => {
+    await withGameFixture(request, 'WINNER', { teamCount: 6 }, async (seed) => {
+      const tv = await connectRole(browser, 'tv', seed.roomCode, {
+        viewport: { width: 1366, height: 768 },
+        reducedMotion: 'reduce',
+      });
+
+      try {
+        const rows = tv.page.locator('[data-testid^="tv-winner-team-row-"]');
+        await expect(rows).toHaveCount(6);
+        for (const row of await rows.all()) {
+          await expect(row).toBeInViewport({ ratio: 1 });
+        }
+        for (const place of [1, 2, 3]) {
+          await expect(tv.page.getByTestId(`tv-winner-podium-score-${place}`)).toBeInViewport({
+            ratio: 1,
+          });
+        }
+      } finally {
+        await tv.close();
+      }
+    });
+  });
+
   test('winner recovery', async ({ browser, request }) => {
     await withGameFixture(request, 'WINNER', async (seed) => {
       const admin = await connectRole(browser, 'admin', seed.roomCode);
