@@ -3,21 +3,28 @@
 app:
   assets:
     base-dir: ../../data
-    
+
 spring:
+  datasource:
+    password: change_me #MOCK
+    url: jdbc:postgresql://localhost:5432/rhytmicriddles #MOCK
+    username: rhytmicriddles #MOCK
   jpa:
     properties:
       hibernate:
         default_schema: public
-  datasource:
-    url: jdbc:postgresql://localhost:5432/rhytmicriddles #MOCK
-    username: rhytmicriddles #MOCK
-    password: change_me #MOCK
-    
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+  threads:
+    virtual:
+      enabled: true
+
 springdoc:
-  swagger-ui:
-    path: /swagger
   api-docs:
     path: /openapi
     resolve-schema-properties: true
   default-produces-media-type: application/json
+  swagger-ui:
+    path: /swagger

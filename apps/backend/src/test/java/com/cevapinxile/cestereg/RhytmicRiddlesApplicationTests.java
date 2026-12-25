@@ -2,7 +2,9 @@ package com.cevapinxile.cestereg;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.http.MediaType.MULTIPART_FORM_DATA;
 
 import com.cevapinxile.cestereg.api.quiz.dto.request.CreateTeamRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.response.CreateTeamResponse;
@@ -26,6 +28,7 @@ import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.LinkedMultiValueMap;
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -112,6 +115,61 @@ class RhytmicRiddlesApplicationTests {
               request.name(),
               request.image(),
               request.buttonCode()));
+    }
+  }
+
+  @Nested
+  class CancelableRequests {
+
+    @Test
+    void searchAndDraftCreationRequireRequestId() {
+      final LinkedMultiValueMap<String, Object> draft = new LinkedMultiValueMap<>();
+      draft.add("url", "https://example.com/song");
+
+      assertRequestIdIsRequired(restClient.get().uri("/api/v1/song-editor/search?term=queen"));
+      assertRequestIdIsRequired(
+          restClient
+              .post()
+              .uri("/api/v1/song-editor/drafts")
+              .contentType(MULTIPART_FORM_DATA)
+              .body(draft));
+    }
+
+    @Test
+    void cancelEndpointStopsRequestThatArrivesLater() {
+      final UUID requestId =
+          new UUID(
+              System.currentTimeMillis() << 16 | 0x7000,
+              UUID.randomUUID().getLeastSignificantBits());
+
+      restClient
+          .delete()
+          .uri("/api/v1/requests/{id}", requestId)
+          .exchange()
+          .expectStatus()
+          .isNoContent();
+
+      restClient
+          .get()
+          .uri("/api/v1/song-editor/search?term=queen")
+          .header("X-Request-ID", requestId.toString())
+          .exchange()
+          .expectStatus()
+          .isNoContent();
+    }
+
+    private void assertRequestIdIsRequired(final RestTestClient.RequestHeadersSpec<?> request) {
+      final String body =
+          request
+              .exchange()
+              .expectStatus()
+              .isBadRequest()
+              .expectBody(String.class)
+              .returnResult()
+              .getResponseBody();
+
+      assertNotNull(body);
+      assertTrue(body.contains("X-Request-ID header is missing"), body);
     }
   }
 
