@@ -1266,6 +1266,44 @@ vitest,src/app/shared/ui/song-round-album/song-round-album.component.spec.ts,Son
 vitest,src/app/domain/game/state/song-round.store.spec.ts,SongRoundStore playback synchronization,replaces album presentation from welcome and next-song snapshots,Fresh recovery and next-song snapshots replace album presentation without storage.,8
 junit,RhytmicRiddlesApplicationStartupTest.java,RhytmicRiddlesApplicationStartupTest,nativeSplashAssetsArePackaged,Checks that the PNG background and GIF animation are bundled with the backend.,9
 junit,RhytmicRiddlesApplicationStartupTest.java,RhytmicRiddlesApplicationStartupTest,splashDoesNotStartInHeadlessMode,Verifies that the native splash is safely skipped when no display is present.,9
+junit,prep/service/support/Mp3CropperTest.java,Mp3CropperTest,keepsOnlyFramesInsideTheRange,A clip contains exactly the MP3 frames that overlap the requested range.,9
+junit,prep/service/support/Mp3CropperTest.java,Mp3CropperTest,ignoresTagAndInfoFrameBeforeTheAudio,ID3 tag and Info frame do not shift the range or end up in the clip.,9
+junit,prep/service/support/Mp3CropperTest.java,Mp3CropperTest,rejectsRangeOutsideTheAudio,Ranges that end or start after the audio are rejected.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,saveSongCropsSnippetAndAnswerSeparately,Snippet and answer are cropped from their own ranges and stored with their own durations.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,saveSongRejectsInvalidRange,"Missing, negative, reversed, empty and non-finite ranges are rejected before any work is done.",9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,saveSongKeepsDraftWhenSongCannotBeCreated,A failed save keeps the draft so it can be retried.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,saveSongSucceedsWhenDraftCannotBeRemoved,A leftover draft does not turn a saved song into a failure.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,searchKeepsOtherResultsWhenOneProviderFails,A failing provider does not affect the results of the others.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,repeatedSearchCallsOnlyTheFailedProviderAgain,Results are cached separately for each provider and failures are not cached.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,canceledSearchIsNotCached,A canceled search does not leave an empty result in the cache.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,searchDoesNotWaitForTheSameSearchOfAnotherRequest,A slow or canceled search does not hold up the next one for the same term.,8
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,createDraftRequiresExactlyOneSource,Draft creation with neither or both of URL and file is rejected.,9
+junit,prep/service/impl/SongEditorServiceImplTest.java,SongEditorServiceImplTest,draftChangesWaitForRunningSave,Discarding and uploading a draft wait until a running save has finished.,9
+junit,prep/provider/MusicProviderTypeTest.java,MusicProviderTypeTest,recognizesOnlyLinksOfTheProvider,Real provider links are recognized and look-alike hosts are not.,8
+junit,api/support/CancelableAspectTest.java,CancelableAspectTest,rejectsMissingOrInvalidRequestId,"Missing, malformed, non-v7 and stale request IDs map to client errors.",9
+junit,api/support/CancelableAspectTest.java,CancelableAspectTest,skipsRequestCanceledBeforeItArrived,A request canceled before it arrives is never executed.,9
+junit,api/support/CancelableAspectTest.java,CancelableAspectTest,cancelInterruptsRunningRequestAndClearsTheThread,Cancellation interrupts the running request without leaking the interrupt flag.,9
+junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,searchOmitsFailedProvider,A failed provider is left out of the JSON while an empty result stays an empty list.,8
+junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,createDraftReturnsItsId,Draft upload returns 201 with the draft ID.,9
+junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,currentDraftReturnsItsIdOrNoContent,Current draft lookup returns 200 with the ID or 204 when there is no draft.,9
+junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,readDraftSupportsRangeRequests,Draft audio supports HTTP Range requests for seeking.,9
+junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,saveSongPassesBothRangesInSeconds,Commit body is mapped to separate snippet and answer ranges in seconds.,9
+junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,discardDraftReturnsNoContent,Discarding a draft returns 204.,9
+junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,failedAnswerWriteLeavesNothingBehindAndCanBeRetried,"A failed MP3 write rolls back the song and removes the other clip, and a retry succeeds.",9
+junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,failedCommitKeepsMp3sAndCanBeRetried,A failed commit does not delete MP3s that the song may need and a retry succeeds.,10
+junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,repeatedCreationDoesNotTouchTheExistingSong,Creating a song with an existing ID leaves the original row and clips unchanged.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,newDraftReplacesThePreviousOne,Only the latest draft MP3 is kept.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,findsCurrentDraftUntilItIsRemoved,"The current draft is found after it is saved, and none is found before that or after removal.",9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,currentDraftIgnoresUnexpectedFiles,Other MP3 files in the draft folder are neither returned nor cause a failure.,8
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,rejectedFileKeepsThePreviousDraft,An invalid upload does not destroy the draft that is being edited.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,canceledUploadKeepsThePreviousDraft,A canceled upload does not destroy the draft that is being edited.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,rejectsEmptyAndNonMp3Files,Empty and non-MP3 uploads are rejected as invalid arguments.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,rejectsDraftLongerThanTenMinutes,Drafts longer than ten minutes are rejected.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,rejectsLowSampleRate,MP3s below 32 kHz are rejected because they would be cropped incorrectly.,9
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,rejectsFileAboveSizeLimit,Files above the configured size limit are rejected.,8
+junit,io/assets/LocalAssetGatewayTest.java,Drafts,removingMissingDraftSucceeds,Removing an already removed draft is not an error.,9
+junit,RhytmicRiddlesApplicationTests.java,CancelableRequests,searchAndDraftCreationRequireRequestId,Proves over HTTP that both cancelable endpoints run through the cancellation aspect.,10
+junit,RhytmicRiddlesApplicationTests.java,CancelableRequests,cancelEndpointStopsRequestThatArrivesLater,Proves over HTTP that the cancel endpoint cancels a request by its ID.,9
 vitest,src/app/shared/ui/winner-scene/winner-scene.component.spec.ts,WinnerSceneComponent,"shows the podium, remaining standings and room code",Every place is rendered and the podium is announced with name and score.,7
 vitest,src/app/shared/ui/winner-scene/winner-scene.component.spec.ts,WinnerSceneComponent,exposes row and podium score selectors for both surfaces,Admin and TV keep the row and podium score selectors that browser tests rely on.,7
 vitest,src/app/shared/ui/winner-scene/winner-scene.component.spec.ts,WinnerSceneComponent,reveals the podium from third to first place,Third place is revealed first and first place last.,7

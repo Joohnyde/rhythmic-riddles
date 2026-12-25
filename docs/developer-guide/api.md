@@ -69,6 +69,7 @@ Rules used across the project:
     - `/categories`
     - `/schedules`
     - `/interrupts`
+    - `/drafts`
 
 - Nested ownership:
     - `/games/{roomCode}/teams`
@@ -82,6 +83,7 @@ Rules used across the project:
     - `/next`
     - `/answer`
     - `/resolve`
+    - `/commit`
 
 - Stable path identifiers:
     - UUID
@@ -187,6 +189,13 @@ Transactional WebSocket side effects are registered after the database work and 
 | Interrupts   | POST   | [`/api/v1/games/{roomCode}/interrupts/{answerId}/answer`](#post-apiv1gamesroomcodeinterruptsansweridanswer)   | Answer interrupt (correct/incorrect + scoring)        |
 | Interrupts   | POST   | [`/api/v1/games/{roomCode}/interrupts/system/resolve`](#post-apiv1gamesroomcodeinterruptssystemresolve)       | Resolve system pauses                                 |
 | UI           | PUT    | [`/api/v1/games/{roomCode}/ui/scenario`](#put-apiv1gamesroomcodeuiscenario)                                   | Persist UI scenario for recovery                      |
+| Song editor  | GET    | [`/api/v1/song-editor/search`](#song-editor)                                                                  | Search songs across music providers                   |
+| Song editor  | POST   | [`/api/v1/song-editor/drafts`](#song-editor)                                                                  | Create a draft MP3                                    |
+| Song editor  | GET    | [`/api/v1/song-editor/drafts/current`](#song-editor)                                                          | Get the ID of the current draft                       |
+| Song editor  | GET    | [`/api/v1/song-editor/drafts/{draftId}`](#song-editor)                                                        | Play a draft MP3                                      |
+| Song editor  | POST   | [`/api/v1/song-editor/drafts/{draftId}/commit`](#song-editor)                                                 | Save a draft as a song                                |
+| Song editor  | DELETE | [`/api/v1/song-editor/drafts/{draftId}`](#song-editor)                                                        | Discard a draft                                       |
+| Song editor  | DELETE | [`/api/v1/requests/{requestId}`](#cancellation)                                                               | Cancel a search or draft creation                     |
 | Assets       | GET    | [`/assets/v1/audio/snippets/{songId}`](#get-assetsv1audiosnippetssongid)                                      | Snippet MP3                                           |
 | Assets       | GET    | [`/assets/v1/audio/answers/{songId}`](#get-assetsv1audioanswerssongid)                                        | Answer MP3                                            |
 | Assets       | GET    | [`/assets/v1/image/albums/{albumId}`](#get-assetsv1imagealbumsalbumid)                                        | Album image                                           |
@@ -842,3 +851,56 @@ That document contains:
 - JSON schema contracts
 - schema versioning rules
 - protocol governance guidelines
+
+---
+
+## Song Editor
+
+Base path: `/api/v1/song-editor`
+
+| Method | Path                       | Purpose                                                | Success |
+| ------ | -------------------------- | ------------------------------------------------------ | ------- |
+| GET    | `/search?term=`            | Search songs across music providers                    | 200     |
+| POST   | `/drafts`                  | Upload an MP3 (`file`) or import one (`url`)           | 201     |
+| GET    | `/drafts/current`          | Get the ID of the current draft, to continue editing   | 200/204 |
+| GET    | `/drafts/{draftId}`        | Play the draft, with HTTP Range support                | 200/206 |
+| POST   | `/drafts/{draftId}/commit` | Crop the snippet and answer, and create the song       | 201     |
+| DELETE | `/drafts/{draftId}`        | Discard the draft                                      | 204     |
+
+Commit body, with offsets in seconds:
+
+```json
+{
+  "authors": "Artist",
+  "title": "Song",
+  "snippet": { "startSeconds": 10.0, "endSeconds": 25.5 },
+  "answer": { "startSeconds": 40.0, "endSeconds": 48.0 }
+}
+```
+
+Search returns one list per provider: `youtubeResults`, `spotifyResults` and `appleMusicResults`. A
+provider that failed or timed out is left out, while a provider that found nothing returns `[]`.
+Results are cached for 15 minutes per provider and term. Failed searches are not cached.
+
+`/drafts/current` returns the draft ID as a JSON string, or 204 when there is no draft. A new draft
+replaces the previous one only if it is valid. A cancellation that arrives too late does not undo
+this, even though the request returns 204.
+
+Links are rejected with E002 until the providers are implemented, so drafts can only be created from a
+`file` for now.
+
+| Status | Code | When                                                                                     |
+| -----: | ---- | ---------------------------------------------------------------------------------------- |
+|    400 | E000 | Blank `term`, neither or both of `file` and `url`, missing song data or `X-Request-ID`   |
+|    404 | E007 | The draft does not exist                                                                 |
+|    413 | -    | The upload is larger than the Spring multipart limit                                     |
+|    422 | E002 | Unsupported MP3 or link, invalid crop range or `X-Request-ID`, or the song already exists |
+|    503 | E008 | Audio could not be read or stored                                                        |
+
+A missing `term` or a malformed ID in the path returns the default Spring 400 body, without a code.
+
+### Cancellation
+
+Search and draft creation require an `X-Request-ID` header with a new UUIDv7, at most 30 seconds old.
+`DELETE /api/v1/requests/{requestId}` cancels the request with that ID, even if it arrives first, and
+returns 204. The cancelled request itself also returns 204.

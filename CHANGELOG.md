@@ -11,6 +11,13 @@ published release version from the development source version.
 
 ## [Unreleased]
 
+### Added
+
+- Added the song editor API for uploading a draft MP3, previewing it, and saving separately cropped snippet and answer clips as a new song.
+- Added `GET /api/v1/song-editor/drafts/current` to continue editing the current draft after a page refresh or application restart.
+- Added song search across music providers, with results cached for 15 minutes. Real provider integrations will follow separately.
+- Added request cancellation through `DELETE /api/v1/requests/{requestId}` for song search and draft creation.
+
 ## [0.3.0] - UI Overhaul Release - 2026-12-25
 
 ### Added
