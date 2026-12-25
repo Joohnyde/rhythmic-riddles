@@ -719,15 +719,26 @@ jobs:
         run: |
           set -euo pipefail
 
-          brew install "postgresql@${POSTGRES_MAJOR}"
+          # Install MacPorts for macOS 15 Sequoia.
+          curl -fsSL --retry 3 \
+            "https://distfiles.macports.org/MacPorts/MacPorts-2.12.7-15-Sequoia.pkg" \
+            -o "$RUNNER_TEMP/macports.pkg"
 
-          PG_HOME="$(brew --prefix "postgresql@${POSTGRES_MAJOR}")"
+          pkgutil --check-signature "$RUNNER_TEMP/macports.pkg"
+          sudo installer -pkg "$RUNNER_TEMP/macports.pkg" -target /
+
+          # Install precompiled PostgreSQL binaries.
+          sudo /opt/local/bin/port sync
+          sudo /opt/local/bin/port -b install "postgresql${POSTGRES_MAJOR}"
+
+          PG_HOME="/opt/local/lib/postgresql${POSTGRES_MAJOR}"
 
           sudo mkdir -p /Library/PostgreSQL
           sudo rm -rf "/Library/PostgreSQL/${POSTGRES_MAJOR}"
           sudo ln -s "$PG_HOME" "/Library/PostgreSQL/${POSTGRES_MAJOR}"
 
           test -x "/Library/PostgreSQL/${POSTGRES_MAJOR}/bin/psql"
+          "$PG_HOME/bin/psql" --version
 
           echo "$PG_HOME/bin" >> "$GITHUB_PATH"
 
