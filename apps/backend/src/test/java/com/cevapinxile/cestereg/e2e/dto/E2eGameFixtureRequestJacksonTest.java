@@ -3,18 +3,17 @@ package com.cevapinxile.cestereg.e2e.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cevapinxile.cestereg.e2e.E2eGameFixtureRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 @DisplayName("E2E game fixture request JSON contract")
 class E2eGameFixtureRequestJacksonTest {
 
-  private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+  private final ObjectMapper objectMapper = new ObjectMapper();
 
   @Test
   void deserializesTheCompleteFixtureShapeUsedByPlaywrightAndBackendSeeding() throws Exception {

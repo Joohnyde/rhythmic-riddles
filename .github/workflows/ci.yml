@@ -27,7 +27,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -46,7 +46,7 @@ jobs:
           cache-dependency-path: apps/backend/pom.xml
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -67,7 +67,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -151,7 +151,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -169,7 +169,7 @@ jobs:
           cache-dependency-path: apps/backend/pom.xml
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -339,7 +339,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -376,7 +376,7 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -432,7 +432,7 @@ jobs:
           cache-dependency-path: apps/backend/pom.xml
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -552,7 +552,7 @@ jobs:
           cache-dependency-path: apps/backend/pom.xml
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -707,7 +707,7 @@ jobs:
           cache-dependency-path: apps/backend/pom.xml
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
@@ -719,15 +719,26 @@ jobs:
         run: |
           set -euo pipefail
 
-          brew install "postgresql@${POSTGRES_MAJOR}"
+          # Install MacPorts for macOS 15 Sequoia.
+          curl -fsSL --retry 3 \
+            "https://distfiles.macports.org/MacPorts/MacPorts-2.12.7-15-Sequoia.pkg" \
+            -o "$RUNNER_TEMP/macports.pkg"
 
-          PG_HOME="$(brew --prefix "postgresql@${POSTGRES_MAJOR}")"
+          pkgutil --check-signature "$RUNNER_TEMP/macports.pkg"
+          sudo installer -pkg "$RUNNER_TEMP/macports.pkg" -target /
+
+          # Install precompiled PostgreSQL binaries.
+          sudo /opt/local/bin/port sync
+          sudo /opt/local/bin/port -b install "postgresql${POSTGRES_MAJOR}"
+
+          PG_HOME="/opt/local/lib/postgresql${POSTGRES_MAJOR}"
 
           sudo mkdir -p /Library/PostgreSQL
           sudo rm -rf "/Library/PostgreSQL/${POSTGRES_MAJOR}"
           sudo ln -s "$PG_HOME" "/Library/PostgreSQL/${POSTGRES_MAJOR}"
 
           test -x "/Library/PostgreSQL/${POSTGRES_MAJOR}/bin/psql"
+          "$PG_HOME/bin/psql" --version
 
           echo "$PG_HOME/bin" >> "$GITHUB_PATH"
 

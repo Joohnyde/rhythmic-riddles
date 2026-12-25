@@ -11,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cevapinxile.cestereg.core.service.BuzzerService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,8 +33,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class E2eGameFixtureControllerTest {
 
   private static final String BASE_URL = "/api/e2e/v1/game-fixtures";
-
-  private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
   @Mock private E2eGameFixtureService fixtureService;
   @Mock private BuzzerService buzzerService;

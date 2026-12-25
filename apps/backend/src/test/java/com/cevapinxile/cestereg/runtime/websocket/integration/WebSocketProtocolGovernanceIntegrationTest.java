@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cevapinxile.cestereg.api.quiz.dto.request.AnswerRequest;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +14,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 @Tag("ws-fast")
 @Tag("ws-contract")
@@ -138,7 +138,7 @@ class WebSocketProtocolGovernanceIntegrationTest extends AbstractWebSocketIntegr
   private JsonNode readJson(final String resource) throws Exception {
     try (InputStream in = getClass().getResourceAsStream(resource)) {
       assertNotNull(in, "missing websocket contract resource " + resource);
-      return new com.fasterxml.jackson.databind.ObjectMapper().readTree(in);
+      return new tools.jackson.databind.ObjectMapper().readTree(in);
     }
   }
 }
