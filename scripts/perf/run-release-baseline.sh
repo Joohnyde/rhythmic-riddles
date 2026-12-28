@@ -5,7 +5,7 @@ set -euo pipefail
 # It intentionally does not install k6 or start the application; those are operator-controlled inputs.
 
 : "${BASE_URL:=http://127.0.0.1:8080}"
-: "${RC_LABEL:?Set RC_LABEL, e.g. 0.2.0-rc.1}"
+: "${RC_LABEL:?Set RC_LABEL, e.g. 0.4.0-rc.1}"
 : "${RUNS:=3}"
 : "${ACTION_BURST:?Set ACTION_BURST to a positive representative burst size}"
 : "${ACTION_MESSAGE_JSON:?Set ACTION_MESSAGE_JSON to an exact supported production Admin frame}"
@@ -52,4 +52,4 @@ for run in $(seq 1 "$RUNS"); do
 done
 
 echo "Raw k6 summaries written under $out_dir"
-echo "Record machine/build/artifact identity and representative median/range in docs/reports/releases/0.2.0-performance.md."
+echo "Record machine/build/artifact identity and representative median/range in the corresponding versioned performance report under docs/reports/releases/."

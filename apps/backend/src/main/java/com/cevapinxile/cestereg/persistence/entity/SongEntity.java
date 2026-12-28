@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlTransient;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -67,6 +68,12 @@ public class SongEntity implements Serializable {
 
   @Column(name = "answer_duration")
   private Double answerDuration;
+  
+  @Column(name = "changed_at")
+  private LocalDateTime changedAt;
+  
+  @Column(name = "deleted", nullable = false)
+  private Boolean deleted = false;
 
   @OneToMany(mappedBy = "songId")
   private List<TrackEntity> trackList;
@@ -83,6 +90,7 @@ public class SongEntity implements Serializable {
     this.name = request.title();
     this.snippetDuration = request.snippet().durationSeconds();
     this.answerDuration = request.answer().durationSeconds();
+    this.changedAt = LocalDateTime.now();
   }
 
   public UUID getId() {
@@ -125,6 +133,22 @@ public class SongEntity implements Serializable {
     this.answerDuration = answerDuration;
   }
 
+      public LocalDateTime getChangedAt() {
+        return changedAt;
+    }
+
+    public void setChangedAt(LocalDateTime changedAt) {
+        this.changedAt = changedAt;
+    }
+
+    public Boolean getDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(Boolean deleted) {
+        this.deleted = deleted;
+    }
+  
   @XmlTransient
   public List<TrackEntity> getTrackList() {
     return trackList;

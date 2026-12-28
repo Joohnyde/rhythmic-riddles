@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlTransient;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -57,6 +58,12 @@ public class AlbumEntity implements Serializable {
   @Size(max = 2147483647)
   @Column(name = "custom_question")
   private String customQuestion;
+  
+  @Column(name = "changed_at")
+  private LocalDateTime changedAt;
+  
+  @Column(name = "deleted", nullable = false)
+  private Boolean deleted = false;
 
   @OneToMany(cascade = CascadeType.ALL, mappedBy = "albumId")
   private List<CategoryEntity> categoryList;
@@ -80,6 +87,7 @@ public class AlbumEntity implements Serializable {
     this.name = albumFixture.name();
     this.customQuestion = albumFixture.customQuestion();
     this.categoryList = new ArrayList<>();
+    this.changedAt = LocalDateTime.now();
   }
 
   public UUID getId() {
@@ -105,6 +113,22 @@ public class AlbumEntity implements Serializable {
   public void setCustomQuestion(String customQuestion) {
     this.customQuestion = customQuestion;
   }
+
+    public LocalDateTime getChangedAt() {
+        return changedAt;
+    }
+
+    public void setChangedAt(LocalDateTime changedAt) {
+        this.changedAt = changedAt;
+    }
+
+    public Boolean getDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(Boolean deleted) {
+        this.deleted = deleted;
+    }
 
   @XmlTransient
   public List<CategoryEntity> getCategoryList() {

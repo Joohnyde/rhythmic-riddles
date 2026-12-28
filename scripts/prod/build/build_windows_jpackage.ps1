@@ -30,7 +30,7 @@ $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ROOT = Resolve-Path (Join-Path $SCRIPT_DIR "..\..\..") | Select-Object -ExpandProperty Path
 
 $APP_NAME = "cestereg"
-$APP_VERSION = "0.3.0"
+$APP_VERSION = "0.4.0"
 if ($env:RELEASE_VERSION) {
   $APP_VERSION = $env:RELEASE_VERSION
 }

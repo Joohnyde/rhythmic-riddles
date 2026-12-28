@@ -30,7 +30,7 @@
     <!-- Project coordinates -->
     <groupId>com.cevapinxile</groupId>
     <artifactId>cestereg</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
 
     <!-- Human-readable project name -->
     <name>RhytmicRiddles</name>

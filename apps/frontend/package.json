@@ -1,6 +1,6 @@
 {
   "name": "cestereg",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "scripts": {
     "generate:splash": "npm run build",
     "generate:team-icons": "tsx scripts/generate-team-icons.ts",

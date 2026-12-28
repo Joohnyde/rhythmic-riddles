@@ -104,6 +104,8 @@ erDiagram
     uuid id PK
     varchar name
     varchar custom_question
+    timestamp changed_at
+    boolean deleted
   }
 
   GAME {
@@ -122,6 +124,8 @@ erDiagram
     varchar name
     double snippet_duration
     double answer_duration
+    timestamp changed_at
+    boolean deleted
   }
 
   TEAM {
@@ -137,6 +141,7 @@ erDiagram
     uuid album_id FK
     uuid song_id FK
     varchar custom_answer
+    boolean deleted
   }
 
   CATEGORY {
@@ -191,6 +196,8 @@ Columns:
 - `id (uuid, PK)` — application-assigned UUID
 - `name (varchar, required)` — display name
 - `custom_question (varchar, optional)` — optional per-album question override. If null the question is "Guess the song"
+- `changed_at (timestamp, optional)` — last time an album changed its properties or tracks
+- `deleted (boolean, required)` — deleted flag, false by default
 
 ### `playback_delay`
 
@@ -223,6 +230,8 @@ Columns:
 - `name (varchar, required)`
 - `snippet_duration (double, required)` — seconds
 - `answer_duration (double, required)` — seconds
+- `changed_at (timestamp, optional)` — last time a song changed its properties or tracks
+- `deleted (boolean, required)` — deleted flag, false by default
 
 ### `track`
 
@@ -234,6 +243,7 @@ Columns:
 - `album_id (uuid, FK → album.id)`
 - `song_id (uuid, FK → song.id)`
 - `custom_answer (varchar, optional)` — optional per-track question override. If null the question is 'SONG_AUTHORS - SONG_NAME'
+- `deleted (boolean, required)` — deleted flag, false by default
 
 ### `game`
 

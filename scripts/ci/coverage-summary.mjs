@@ -92,7 +92,7 @@ function markdown(title, totals) {
     const pct = total === 0 ? 'n/a' : `${((covered / total) * 100).toFixed(2)}%`;
     lines.push(`| ${name} | ${covered} | ${total} | ${pct} |`);
   }
-  lines.push('', '> Baseline only: no percentage threshold is enforced for UI Overhaul 0.3.0.');
+  lines.push('', '> Coverage is reported as a baseline for Preparation app 0.4.0; percentage thresholds are not enforced yet and must be established and enforced before beta.');
   return lines.join('\n');
 }
 

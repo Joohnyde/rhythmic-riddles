@@ -41,7 +41,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 ROOT="$(cd -- "${SCRIPT_DIR}/../../../" >/dev/null 2>&1 && pwd)"
 
 APP_NAME="cestereg"
-APP_VERSION="0.3.0"
+APP_VERSION="0.4.0"
 MAC_PACKAGE_VERSION="1.0.0"    # Stupid mac doesn't allow 0.x.x package versions. Use this one...
 
 BACKEND="${ROOT}/apps/backend"
