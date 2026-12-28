@@ -47,6 +47,12 @@ The composite `idx_playback_delay_attempt` index supports latest-attempt lookup.
 pre-release databases. If an existing packaged database has the run-once initialization
 marker, apply `db_04` manually before starting a backend expecting the new column. Keep `sent_at` as backend receipt time; it is not the client clock.
 
+## Change tracking and soft deletion
+
+`album`, `song` and `track` have a `deleted` flag, and `album` and `song` a `changed_at` time.
+`db_01` adds these columns to fresh and existing databases. If an existing packaged database has the
+run-once initialization marker, apply `db_01` manually before starting a backend that expects them.
+
 ## Playback-delay column compatibility
 
 The current pre-release schema stores playback-delay timestamps only, without the

@@ -29,11 +29,13 @@ import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
 import com.cevapinxile.cestereg.persistence.repository.TeamRepository;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -141,7 +143,10 @@ public class CategoryServiceImpl implements CategoryService {
     }
     final GameEntity game = gameService.isChangeStageLegal(2, roomCode);
     final int maxSongs = game.getMaxSongs();
-    final List<TrackEntity> trackList = category.getAlbumId().getTrackList();
+    final List<TrackEntity> trackList =
+        category.getAlbumId().getTrackList().stream()
+            .filter(track -> !track.getDeleted())
+            .collect(Collectors.toCollection(ArrayList::new));
     if (trackList.size() < maxSongs) {
       /* Getting here means that during creationg admin added
       a category that doesn't meet the requirements.

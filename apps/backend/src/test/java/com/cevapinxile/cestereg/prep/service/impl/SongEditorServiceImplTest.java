@@ -16,8 +16,8 @@ import static org.mockito.Mockito.when;
 
 import com.cevapinxile.cestereg.api.prep.dto.request.Mp3CropRange;
 import com.cevapinxile.cestereg.api.prep.dto.request.SaveSongRequest;
-import com.cevapinxile.cestereg.api.prep.dto.response.SongPreview;
 import com.cevapinxile.cestereg.api.prep.dto.response.SongSearchResponse;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongSearchResult;
 import com.cevapinxile.cestereg.common.exception.AssetAccessException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
 import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
@@ -119,7 +119,7 @@ class SongEditorServiceImplTest {
   @Test
   void searchKeepsOtherResultsWhenOneProviderFails() throws Exception {
     givenProviderTypes();
-    final List<SongPreview> songs = List.of(new SongPreview("url", "image", "Song"));
+    final List<SongSearchResult> songs = List.of(new SongSearchResult("url", "image", "Song"));
     when(youtubeProvider.search("song")).thenReturn(songs);
     when(spotifyProvider.search("song")).thenThrow(new IllegalStateException("Offline"));
     when(appleMusicProvider.search("song")).thenReturn(List.of());
@@ -130,8 +130,10 @@ class SongEditorServiceImplTest {
   @Test
   void repeatedSearchCallsOnlyTheFailedProviderAgain() throws Exception {
     givenProviderTypes();
-    final List<SongPreview> youtubeSongs = List.of(new SongPreview("url", "image", "YouTube"));
-    final List<SongPreview> spotifySongs = List.of(new SongPreview("url", "image", "Spotify"));
+    final List<SongSearchResult> youtubeSongs =
+        List.of(new SongSearchResult("url", "image", "YouTube"));
+    final List<SongSearchResult> spotifySongs =
+        List.of(new SongSearchResult("url", "image", "Spotify"));
     when(youtubeProvider.search("song")).thenReturn(youtubeSongs);
     when(spotifyProvider.search("song"))
         .thenThrow(new IllegalStateException("Offline"))
@@ -151,7 +153,7 @@ class SongEditorServiceImplTest {
   @Test
   void canceledSearchIsNotCached() throws Exception {
     givenProviderTypes();
-    final List<SongPreview> songs = List.of(new SongPreview("url", "image", "Song"));
+    final List<SongSearchResult> songs = List.of(new SongSearchResult("url", "image", "Song"));
     when(youtubeProvider.search("song"))
         .thenAnswer(call -> {
           Thread.currentThread().interrupt();

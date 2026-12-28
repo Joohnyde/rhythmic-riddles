@@ -4,7 +4,7 @@
  */
 package com.cevapinxile.cestereg.prep.provider;
 
-import com.cevapinxile.cestereg.api.prep.dto.response.SongPreview;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongSearchResult;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
 import java.util.List;
@@ -31,11 +31,11 @@ public interface MusicProvider {
    * @param term search text or a link of this provider
    * @return found songs, empty if there are none
    */
-  default List<SongPreview> doSearch(final String term) {
+  default List<SongSearchResult> doSearch(final String term) {
     return List.of();
   }
 
-  default List<SongPreview> search(final String term) throws DerivedException {
+  default List<SongSearchResult> search(final String term) throws DerivedException {
     if (StringUtils.isBlank(term)) {
       throw new InvalidArgumentException("Search term must be given");
     }

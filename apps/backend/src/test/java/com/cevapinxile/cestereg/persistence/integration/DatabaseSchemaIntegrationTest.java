@@ -116,6 +116,33 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
   }
 
   @Test
+  void schemaScriptAddsDeletionColumnsToOlderDatabases() {
+    final UUID songId = fixture.song("Artist", "Older Song", 20.0, 8.0);
+    jdbc.execute("ALTER TABLE song DROP COLUMN changed_at, DROP COLUMN deleted");
+    jdbc.execute("ALTER TABLE album DROP COLUMN changed_at, DROP COLUMN deleted");
+    jdbc.execute("ALTER TABLE track DROP COLUMN deleted");
+
+    executeProductionSql("db_01_create_schema.sql");
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM song WHERE id = ? AND NOT deleted AND changed_at IS NULL",
+            Integer.class,
+            songId));
+    assertEquals(
+        5,
+        jdbc.queryForObject(
+            """
+            SELECT COUNT(*) FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name IN ('album', 'song', 'track')
+              AND column_name IN ('changed_at', 'deleted')
+            """,
+            Integer.class));
+  }
+
+  @Test
   void databaseRejectsDuplicateRoomCodes() {
     fixture.game("DUPE", 0, 3, 2);
 

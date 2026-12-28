@@ -40,6 +40,7 @@ import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
 import com.cevapinxile.cestereg.persistence.repository.TeamRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -207,6 +208,44 @@ public class CategoryServiceImplTest {
       assertEquals(1, schedules.getValue().get(0).getOrdinalNumber());
       assertNotNull(schedules.getValue().get(0).getStartedAt());
       verify(gameService).changeStage(2, "AKKU");
+    }
+
+    @Test
+    void startCategoryNeverSchedulesDeletedTracks() throws Exception {
+      final CategoryEntity category = category("AKKU", 1, 2);
+      final TrackEntity deleted = track(21.0);
+      deleted.setDeleted(true);
+      // Tracks are picked at random, so many deleted ones make a wrong pick practically certain
+      final List<TrackEntity> tracks = new ArrayList<>(Collections.nCopies(100, deleted));
+      tracks.add(track(20.0));
+      tracks.add(track(22.0));
+      category.getAlbumId().setTrackList(tracks);
+      when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+      when(gameService.isChangeStageLegal(2, "AKKU")).thenReturn(category.getGameId());
+
+      categoryService.startCategory(category.getId(), "AKKU");
+
+      final ArgumentCaptor<List<ScheduleEntity>> schedules = ArgumentCaptor.forClass(List.class);
+      verify(scheduleRepository).saveAllAndFlush(schedules.capture());
+      assertEquals(2, schedules.getValue().size());
+      assertTrue(
+          schedules.getValue().stream().noneMatch(schedule -> schedule.getTrackId().getDeleted()));
+    }
+
+    @Test
+    void startCategoryDoesNotCountDeletedTracks() throws Exception {
+      final CategoryEntity category = category("AKKU", 1, 2);
+      final TrackEntity deleted = track(21.0);
+      deleted.setDeleted(true);
+      category.getAlbumId().setTrackList(List.of(track(20.0), deleted));
+      when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+      when(gameService.isChangeStageLegal(2, "AKKU")).thenReturn(category.getGameId());
+
+      assertThrows(
+          InvalidArgumentException.class,
+          () -> categoryService.startCategory(category.getId(), "AKKU"));
+
+      verify(scheduleRepository, never()).saveAllAndFlush(any());
     }
 
     @Test

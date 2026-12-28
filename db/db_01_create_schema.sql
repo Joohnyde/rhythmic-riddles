@@ -101,6 +101,16 @@ CREATE TABLE IF NOT EXISTS public.playback_delay (
     client_attempt_at bigint
 );
 
+-- CREATE TABLE IF NOT EXISTS does not add columns to tables that already exist
+ALTER TABLE public.album
+  ADD COLUMN IF NOT EXISTS changed_at timestamp without time zone,
+  ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
+ALTER TABLE public.song
+  ADD COLUMN IF NOT EXISTS changed_at timestamp without time zone,
+  ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
+ALTER TABLE public.track
+  ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
+
 -- ------------------------------------------------------------
 -- Primary keys (guarded by constraint name)
 -- ------------------------------------------------------------

@@ -324,6 +324,8 @@ The song and both clips are saved together. If saving fails, no song is created 
 available. Clips are removed when writing them fails, but not when the database commit fails, because
 the commit may have succeeded with only its reply lost. Unused clips are overwritten by the next try.
 
+Deleting a song keeps its clips, because games that already scheduled it still play them.
+
 Only MP3s sampled at 32 kHz or more and shorter than 10 minutes are accepted. The size limit is
 `app.assets.max-file-size` (25 MB by default). Spring has its own upload limit of 1 MB, so
 `spring.servlet.multipart.max-file-size` must be raised to match, as in `application.yml.example`.

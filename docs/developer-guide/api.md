@@ -70,6 +70,7 @@ Rules used across the project:
     - `/schedules`
     - `/interrupts`
     - `/drafts`
+    - `/songs`
 
 - Nested ownership:
     - `/games/{roomCode}/teams`
@@ -196,6 +197,9 @@ Transactional WebSocket side effects are registered after the database work and 
 | Song editor  | POST   | [`/api/v1/song-editor/drafts/{draftId}/commit`](#song-editor)                                                 | Save a draft as a song                                |
 | Song editor  | DELETE | [`/api/v1/song-editor/drafts/{draftId}`](#song-editor)                                                        | Discard a draft                                       |
 | Song editor  | DELETE | [`/api/v1/requests/{requestId}`](#cancellation)                                                               | Cancel a search or draft creation                     |
+| Songs        | GET    | [`/api/v1/songs/{songId}`](#songs)                                                                            | Get song details                                      |
+| Songs        | PATCH  | [`/api/v1/songs/{songId}`](#songs)                                                                            | Update song authors and title                         |
+| Songs        | DELETE | [`/api/v1/songs/{songId}`](#songs)                                                                            | Delete a song                                         |
 | Assets       | GET    | [`/assets/v1/audio/snippets/{songId}`](#get-assetsv1audiosnippetssongid)                                      | Snippet MP3                                           |
 | Assets       | GET    | [`/assets/v1/audio/answers/{songId}`](#get-assetsv1audioanswerssongid)                                        | Answer MP3                                            |
 | Assets       | GET    | [`/assets/v1/image/albums/{albumId}`](#get-assetsv1imagealbumsalbumid)                                        | Album image                                           |
@@ -904,3 +908,39 @@ A missing `term` or a malformed ID in the path returns the default Spring 400 bo
 Search and draft creation require an `X-Request-ID` header with a new UUIDv7, at most 30 seconds old.
 `DELETE /api/v1/requests/{requestId}` cancels the request with that ID, even if it arrives first, and
 returns 204. The cancelled request itself also returns 204.
+
+---
+
+## Songs
+
+Base path: `/api/v1/songs`. New songs are created through the [song editor](#song-editor).
+
+| Method | Path        | Purpose                                         | Success |
+| ------ | ----------- | ----------------------------------------------- | ------- |
+| GET    | `/{songId}` | Get the metadata and the albums containing it   | 200     |
+| PATCH  | `/{songId}` | Replace `authors` and `title`, both required    | 204     |
+| DELETE | `/{songId}` | Delete the song and remove it from its albums   | 204     |
+
+Details response:
+
+```json
+{
+  "id": "746d47f0-1f98-4ac5-8f02-7fe420bc1f5a",
+  "authors": "Artist",
+  "title": "Song",
+  "albums": [{ "id": "edf940fb-250d-4f5a-ad61-f1d4f254a435", "name": "Album" }],
+  "changedAt": "2026-12-28T15:29:04"
+}
+```
+
+`changedAt` is server time without a time zone. It is null for songs created before it was tracked.
+
+Deleted songs are kept in the database together with their MP3s, so games that already scheduled them
+still play them. New categories no longer pick them.
+
+| Status | Code | When                                       |
+| -----: | ---- | ------------------------------------------ |
+|    400 | E000 | `authors` or `title` is missing or blank   |
+|    404 | E001 | The song does not exist or was deleted     |
+
+A malformed ID in the path returns the default Spring 400 body, without a code.
