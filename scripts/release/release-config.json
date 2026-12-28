@@ -1,7 +1,7 @@
 {
   "appName": "cestereg",
-  "releaseVersion": "0.3.0",
-  "sourceVersion": "0.3.0",
+  "releaseVersion": "0.4.0",
+  "sourceVersion": "0.4.0",
   "releaseBranch": "master",
   "platforms": {
     "linux": {

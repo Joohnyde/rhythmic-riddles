@@ -87,7 +87,7 @@ test('builds official artifact names from release identity, not source version',
   );
 });
 
-test('validates the Foundation release configuration', () => {
+test('validates a configuration with distinct release and source versions', () => {
   assert.doesNotThrow(() => validateConfig(config));
   assert.throws(
     () => validateConfig({ ...config, releaseVersion: 'v0.2.0' }),

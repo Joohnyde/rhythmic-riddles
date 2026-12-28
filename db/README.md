@@ -19,7 +19,7 @@ for older databases that have the table but not the invariant.
 
 `db_01_create_schema.sql` owns the base schema. Rules that are intrinsic to the base identity/shape of a table belong there. In particular, `game.code` is unique in `db_01`; `db_04` must not create a second room-code uniqueness index/constraint.
 
-`db_04_add_runtime_invariants.sql` owns the additional runtime invariants that were introduced separately during the current foundation work, such as:
+`db_04_add_runtime_invariants.sql` owns the additional runtime invariants that were introduced separately during the Foundation milestone, such as:
 
 - unique picked-category ordinals within one game;
 - at most one unresolved team answer for one schedule while still allowing nested system interrupts;

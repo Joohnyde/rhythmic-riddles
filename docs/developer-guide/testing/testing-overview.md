@@ -327,7 +327,7 @@ At minimum:
 | RC/final `v*` tag | Release identity/ancestry validation, fresh no-cache logical and native qualification, SBOMs, checksums, attestations, exact-asset validation and publication |
 | Manual / HIL | Downloaded RC installer acceptance on Linux/Windows/Intel macOS, controlled Linux benchmarks, physical receiver/RF checks where equipment is available |
 
-Coverage is collected by the existing backend/frontend jobs; release evidence is recorded in the [report index](../../reports/README.md). Shared-runner latency is not a performance SLA. See the [release runbook](../release-process.md) and [performance harness](../../../perf/README.md).
+Coverage is collected by the existing backend/frontend jobs; release evidence is recorded in the [report index](../../reports/README.md). Preparation app 0.4.0 continues baseline reporting without a percentage gate; coverage thresholds must be established and enforced before beta. Shared-runner latency is not a performance SLA. See the [release runbook](../release-process.md) and [performance harness](../../../perf/README.md).
 
 ## CI expectations
 

@@ -33,7 +33,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 ROOT="$(cd -- "${SCRIPT_DIR}/../../../" >/dev/null 2>&1 && pwd)"
 
 APP_NAME="cestereg"
-APP_VERSION="0.3.0"
+APP_VERSION="0.4.0"
 if [[ -n "${RELEASE_VERSION:-}" ]]; then
   APP_VERSION="${RELEASE_VERSION}"
 fi

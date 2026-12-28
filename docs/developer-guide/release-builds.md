@@ -4,7 +4,7 @@ This document explains how **release mode** works for RhythmicRiddles (Cestereg)
 
 ## Official release contract
 
-Official Foundation installers are built on GitHub-hosted native runners by `.github/workflows/release.yml`. Laptop/VM builds are for development and reproduction; manual release acceptance uses the downloaded CI-built artifact.
+Official release installers are built on GitHub-hosted native runners by `.github/workflows/release.yml`. Laptop/VM builds are for development and reproduction; manual release acceptance uses the downloaded CI-built artifact.
 
 | Platform | Architecture | Official artifact | Release runner |
 |---|---|---|---|
@@ -14,9 +14,9 @@ Official Foundation installers are built on GitHub-hosted native runners by `.gi
 
 The native app-images below are supported local build/smoke outputs; portable archives are not part of the official release asset set. Apple Silicon is not a native qualified target; Rosetta use requires separate manual validation.
 
-Protected `v0.2.0-rc.N` tags publish prereleases; `v0.2.0` publishes the final release. Both requalify without restoring dependency caches. Manifests, CycloneDX SBOMs, `SHA256SUMS` and GitHub attestations accompany installers. Keep published tags/assets immutable; fixes require a new RC or release. Repository release immutability must be enabled in GitHub settings.
+For Preparation app 0.4.0, protected `v0.4.0-rc.N` tags publish prereleases; `v0.4.0` publishes the final release. Both requalify without restoring dependency caches. Manifests, CycloneDX SBOMs, `SHA256SUMS` and GitHub attestations accompany installers. Keep published tags/assets immutable; fixes require a new RC or release. Repository release immutability must be enabled in GitHub settings.
 
-The existing [release configuration](../../scripts/release/release-config.json) intentionally keeps source versions at `0.3.0` and Foundation release identity at `0.2.0`. Linux/Windows builders accept `RELEASE_VERSION` for native package version fields. macOS currently uses native package version `1.0.0` as a jpackage workaround. Its official filename and manifest still identify `0.2.0`; manifests record `sourceVersion: 0.3.0`. Do not infer the support version from a native package field or the development POM alone.
+The [release configuration](../../scripts/release/release-config.json) sets both source and target release versions to `0.4.0` for Preparation app. Linux/Windows builders accept `RELEASE_VERSION` for native package version fields. macOS currently uses native package version `1.0.0` as a jpackage workaround. Its official filename and manifest still identify `0.4.0`; manifests record `sourceVersion: 0.4.0`. Do not infer the support version from a native package field or the development POM alone.
 
 Follow the [operator runbook](release-process.md) for tags, verification, manual acceptance and evidence. Release manifests supply version, build code and full SHA for support.
 
@@ -574,7 +574,7 @@ bash scripts/prod/build/build_macos_jpackage.sh --embeddb=false
 - `.dmg`
 - `dist/macos/out/*.dmg`
 
-The application project version remains `0.3.0`, while the current macOS jpackage metadata uses `1.0.0` because macOS packaging rejects a version whose first numeric component is `0`. This is packaging metadata only and does not change the project release version.
+The application project version is `0.4.0`, while the current macOS jpackage metadata uses `1.0.0` because macOS packaging rejects a version whose first numeric component is `0`. This is packaging metadata only and does not change the project release version.
 
 ### Smoke test
 

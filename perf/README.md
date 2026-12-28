@@ -1,6 +1,6 @@
 # Performance qualification harness
 
-This directory contains the **Foundation 0.2.0 measurement harness**. It is designed to produce reproducible release evidence, not marketing capacity claims and not tight latency gates on shared CI runners.
+This directory contains the **release measurement harness** (current target: Preparation app 0.4.0). It is designed to produce reproducible release evidence, not marketing capacity claims and not tight latency gates on shared CI runners.
 
 ## Principles
 
@@ -12,7 +12,7 @@ This directory contains the **Foundation 0.2.0 measurement harness**. It is desi
 
 ## Prerequisites
 
-Install a pinned k6 release on the benchmark machine and record the exact version in `docs/reports/releases/0.2.0-performance.md`.
+Install a pinned k6 release on the benchmark machine and record the exact version in the corresponding release performance report under `docs/reports/releases/`. See the [release evidence index](../docs/reports/README.md).
 
 ```bash
 k6 version
@@ -37,7 +37,7 @@ Creates a real room, then connects Admin and TV clients and requires a valid `we
 k6 run perf/k6/smoke.js
 ```
 
-This is deliberately small enough for local harness verification. It may be run in CI later only if proven fast and stable; it is not required for Foundation PR qualification.
+This is deliberately small enough for local harness verification. It may be run in CI later only if proven fast and stable; it is not part of the current PR qualification.
 
 ### 2. Concurrent rooms + reconnect churn
 
@@ -67,7 +67,7 @@ EXPECTED_ACTION_FRAMES=10 \
 k6 run perf/k6/lifecycle.js
 ```
 
-Before the 0.2.0 RC benchmark, fill these values from the then-current production WebSocket contract and record them verbatim in the performance report. `EXPECTED_ACTION_FRAMES` defaults to the burst size but can be set to the contractually expected fan-out count if the server intentionally coalesces updates. `ACTION_BURST > 0` refuses to run without the real action JSON/type; this prevents a benchmark from silently substituting a fake action.
+Before each RC benchmark, fill these values from the then-current production WebSocket contract and record them verbatim in the performance report. `EXPECTED_ACTION_FRAMES` defaults to the burst size but can be set to the contractually expected fan-out count if the server intentionally coalesces updates. `ACTION_BURST > 0` refuses to run without the real action JSON/type; this prevents a benchmark from silently substituting a fake action.
 
 ## Metrics
 
@@ -84,7 +84,7 @@ The scripts emit normal k6 HTTP metrics plus custom metrics:
 
 k6 supplies `http_req_duration` p50/p95/p99, request count and request error rate. Keep the raw end-of-test summary or `--summary-export` result with release evidence when useful.
 
-Correctness/reliability thresholds are intentionally strict: checks must pass, HTTP errors must be zero, no required WebSocket messages may be missing/duplicated, and VU lifecycles may not fail. **No p95/p99 latency threshold is enforced for 0.2.0.**
+Correctness/reliability thresholds are intentionally strict: checks must pass, HTTP errors must be zero, no required WebSocket messages may be missing/duplicated, and VU lifecycles may not fail. **No p95/p99 latency threshold is currently enforced.**
 
 ## Packaged startup / restart / resources
 
@@ -94,24 +94,24 @@ Use the separate Node harness against the unpacked app-image launcher from the e
 node scripts/perf/measure-startup.mjs \
   --app dist/linux/out/cestereg/bin/cestereg \
   --runs 3 \
-  --version 0.2.0 \
+  --version 0.4.0 \
   --git-sha <full-rc-sha> \
   --artifact <downloaded-ci-built-deb-or-archive> \
   --power-mode '<recorded mode>' \
   --background-services '<recorded assumptions>' \
-  --output perf/baselines/0.2.0-rc.1-startup.json
+  --output perf/baselines/0.4.0-rc.1-startup.json
 ```
 
 By default the script first runs the existing `scripts/prod/package-smoke.mjs` once as a semantic preflight. That preflight is excluded from timings. The measurement then uses an isolated persistent data directory, measures first/cold readiness, creates a real persisted game, cleanly restarts the package, verifies recovery over the Admin WebSocket, and samples aggregate process-tree RSS/%CPU.
 
-For serious release results, run on Linux. The process sampler uses `ps`; Windows/macOS remain manual acceptance environments for 0.2.0 rather than benchmark authorities.
+For serious release results, run on Linux. The process sampler uses `ps`; Windows/macOS remain manual acceptance environments rather than benchmark authorities.
 
 ## Reproduction discipline
 
 For the authoritative three-run wrapper, set the real production action contract first:
 
 ```bash
-RC_LABEL=0.2.0-rc.1 \
+RC_LABEL=0.4.0-rc.1 \
 BASE_URL=http://127.0.0.1:8080 \
 ACTION_BURST=10 \
 ACTION_MESSAGE_JSON='<exact production Admin action JSON>' \

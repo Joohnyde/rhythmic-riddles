@@ -4,11 +4,12 @@
 
 | Version / line | Security support |
 |---|---|
-| Foundation `0.2.0` | In development; security fixes are applied during development and after release while this is the current supported release line |
-| `master` (source version `0.3.0`) | Active development branch; not a separate supported release |
+| `master` (source version `0.4.0` — Preparation app) | Active development branch; not a separate supported release |
+| UI Overhaul `0.3.0` | Current supported release line; security fixes are applied while this remains the current release line |
+| Foundation `0.2.0` | Superseded; not maintained |
 | `0.1.x` and older prototypes | Not maintained |
 
-Release identity is defined in [release configuration](scripts/release/release-config.json); manifests distinguish release and source versions. No long-term support commitment is implied.
+The supported published release is distinct from the upcoming development release. Release identity is defined in [release configuration](scripts/release/release-config.json); manifests distinguish release and source versions. No long-term support commitment is implied.
 
 ## Reporting a vulnerability
 

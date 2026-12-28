@@ -1,14 +1,14 @@
 # Release scripts
 
-Repository-owned helpers for the Foundation `0.2.0` release pipeline.
+Repository-owned helpers for the release pipeline.
 
-The repository stays on the `master` branch and the normal development/source version stays
-`0.3.0`. Foundation is intentionally released as `0.2.0`; the release manifests record both
-identities explicitly.
+The repository stays on the `master` branch. For Preparation app, both the development/source
+version and the target release version are `0.4.0`. The release manifests record both identities
+explicitly; the published release is still `0.3.0` until the next final release.
 
 ## Files
 
-- `release-config.json` — Foundation release identity, source identity, branch and supported artifacts.
+- `release-config.json` — Target release identity, source identity, branch and supported artifacts.
 - `release-lib.mjs` — shared SemVer, Git, build-code, version and hashing helpers.
 - `validate-release.mjs` — validates the tag, source-version contract, `master` ancestry and final CHANGELOG.
 - `stage-release-artifact.mjs` — copies one native installer to its official release filename and writes its manifest.
@@ -31,10 +31,10 @@ The validator needs the protected release branch as a remote-tracking ref:
 
 ```bash
 git fetch --no-tags origin +refs/heads/master:refs/remotes/origin/master
-node scripts/release/validate-release.mjs --tag v0.2.0-rc.1
+node scripts/release/validate-release.mjs --tag v0.4.0-rc.1
 ```
 
-A final `v0.2.0` tag additionally requires a matching `CHANGELOG.md` section.
+A final `v0.4.0` tag additionally requires a matching `CHANGELOG.md` section.
 
 ## Stage one platform artifact
 
@@ -42,9 +42,9 @@ Example for Linux:
 
 ```bash
 node scripts/release/stage-release-artifact.mjs \
-  --tag v0.2.0-rc.1 \
+  --tag v0.4.0-rc.1 \
   --platform linux \
-  --input dist/linux/out/cestereg_0.2.0_amd64.deb \
+  --input dist/linux/out/cestereg_0.4.0_amd64.deb \
   --out-dir release-assets
 ```
 
@@ -53,7 +53,7 @@ Equivalent release workflow calls use `windows` and `macos`.
 The output is named from the release identity and tagged commit timestamp, for example:
 
 ```text
-cestereg-0.2.0-05J7M4-linux-x64.deb
+cestereg-0.4.0-05J7M4-linux-x64.deb
 release-manifest-linux-x64.json
 ```
 

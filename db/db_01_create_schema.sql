@@ -26,7 +26,9 @@ COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UU
 CREATE TABLE IF NOT EXISTS public.album (
     id uuid NOT NULL,
     name character varying NOT NULL,
-    custom_question character varying
+    custom_question character varying,
+    changed_at timestamp without time zone,
+    deleted boolean DEFAULT false NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.game (
@@ -43,7 +45,9 @@ CREATE TABLE IF NOT EXISTS public.song (
     authors character varying,
     name character varying,
     snippet_duration double precision,
-    answer_duration double precision
+    answer_duration double precision,
+    changed_at timestamp without time zone,
+    deleted boolean DEFAULT false NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.team (
@@ -58,7 +62,8 @@ CREATE TABLE IF NOT EXISTS public.track (
     id uuid NOT NULL,
     album_id uuid,
     song_id uuid,
-    custom_answer character varying
+    custom_answer character varying,
+    deleted boolean DEFAULT false NOT NULL
 );
 CREATE TABLE IF NOT EXISTS public.category (
     id uuid NOT NULL,
