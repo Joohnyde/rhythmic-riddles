@@ -37,6 +37,8 @@ junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,startCateg
 junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,startCategoryRejectsRoomMismatch,Start category rejects room mismatch.,8
 junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,startCategoryRejectsAlbumWithTooFewSongs,Start category rejects album with too few songs.,8
 junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,startCategoryCreatesSchedulesStartsFirstSongAndChangesStage,Start category creates schedules starts first song and changes stage.,6
+junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,startCategoryNeverSchedulesDeletedTracks,Deleted tracks are never scheduled for a new category.,10
+junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,startCategoryDoesNotCountDeletedTracks,An album with too few remaining songs is rejected.,8
 junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,finishAndNextMarksLastCategoryDoneAndReturnsAlbumStageWhenMoreRemain,Finish and next marks last category done and returns album stage when more remain.,9
 junit,core/service/impl/CategoryServiceImplTest.java,CategoryCoreFlow,finishAndNextReturnsWinnerStageAfterLastAlbum,Finish and next returns winner stage after last album.,9
 junit,core/service/impl/CategoryServiceImplTest.java,CategorySelectionValidation,pickAlbumRequiresRequestBody,Pick album requires request body.,6
@@ -282,6 +284,16 @@ junit,core/service/impl/SongServiceImplTest.java,SongCombinedGatewayDelegation,p
 junit,core/service/impl/SongServiceImplTest.java,SongReturnValueRegression,playSnippetDelegatesToAssetGateway,Play snippet delegates to asset gateway.,5
 junit,core/service/impl/SongServiceImplTest.java,SongReturnValueRegression,playAnswerDelegatesToAssetGateway,Play answer delegates to asset gateway.,5
 junit,core/service/impl/SongServiceImplTest.java,SongExactBytePayloads,playSnippetAndAnswerReturnExactGatewayBytes,Play snippet and answer return exact gateway bytes.,5
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsContainMetadataAlbumsAndLastChange,"Details return the stored metadata, albums and last change.",9
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsSkipDeletedTracksDeletedAlbumsAndTracksWithoutAlbum,Details list only albums that still contain the song.,8
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsListAnAlbumOnceEvenIfItContainsTheSongTwice,An album that contains a song twice is listed once.,6
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsSupportSongsWithoutAlbumsOrLastChange,Older songs without a last change or albums can still be opened.,8
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,updateReplacesMetadataAndLastChangeOnly,"Editing changes only the authors, title and last change.",9
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,updateRejectsMissingMetadata,Missing or blank authors and titles are rejected without saving.,8
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,deleteMarksSongAndTracksAndTouchesAlbums,"Deleting marks the song and all its tracks, including tracks without an album.",10
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,deleteDoesNotTouchAlbumsTheSongWasAlreadyRemovedFrom,Albums that no longer contain the song keep their last change.,6
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,deleteKeepsMp3sForGamesThatAlreadyScheduledTheSong,Games in progress can still play a song that was deleted.,9
+junit,core/service/impl/SongServiceImplTest.java,SongManagement,missingOrDeletedSongsCannotBeReadUpdatedOrDeleted,Missing and deleted songs map to the not-found error.,9
 junit,core/service/impl/ImageServiceImplTest.java,AlbumImageAccess,returnsGatewayImageAssetWithoutLosingPayloadOrMimeMetadata,ImageService preserves the gateway ImageAsset instance so image bytes and MIME metadata reach the API layer unchanged.,8
 junit,core/service/impl/ImageServiceImplTest.java,AlbumImageAccess,propagatesAssetFailureWithoutRemappingItsPublicErrorContract,ImageService does not replace the gateway AssetAccessException and therefore preserves its public error contract.,8
 junit,core/service/impl/TeamServiceImplTest.java,TeamCreationAndCaching,createTeamRejectsBlankNameOrImage,Create team rejects blank name or image.,8
@@ -1004,6 +1016,7 @@ junit,core/service/integration/RoomOwnershipIntegrationTest.java,InterruptOwners
 junit,core/service/integration/RoomOwnershipIntegrationTest.java,TeamOwnership,kickTeamRejectsTeamOwnedByAnotherRoom,Lobby team removal cannot use a team UUID to delete another room team.,10
 junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,schemaBootstrapCanBeReappliedWithoutDestroyingExistingData,The current db_01 plus db_04 initializer script set can be reapplied without destroying an existing persisted runtime graph.,9
 junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,databaseRejectsDuplicateRoomCodes,The database enforces the room-code uniqueness invariant as a final concurrency-safe guard.,10
+junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,schemaScriptAddsDeletionColumnsToOlderDatabases,Older databases get the change-tracking and deletion columns without losing data.,10
 junit,core/service/integration/TransactionAtomicityIntegrationTest.java,TransactionAtomicityIntegrationTest,answerRollsBackAllPersistedChangesWhenLateDomainFailureOccurs,Answer processing rolls back interrupt resolution score state and reveal state when a late checked domain failure aborts the operation.,10
 junit,core/service/integration/concurrency/InterruptConcurrencyIntegrationTest.java,InterruptConcurrencyIntegrationTest,simultaneousTeamBuzzesPersistExactlyOneActiveAnsweringTeam,Concurrent buzzer transactions preserve the single-active-answering-team invariant in persisted state.,10
 junit,core/service/integration/concurrency/InterruptConcurrencyIntegrationTest.java,InterruptConcurrencyIntegrationTest,simultaneousDuplicateAnswersAllowExactlyOneResolution,Concurrent duplicate answer submissions allow exactly one resolution of the persisted guess.,10
@@ -1289,9 +1302,17 @@ junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest
 junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,readDraftSupportsRangeRequests,Draft audio supports HTTP Range requests for seeking.,9
 junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,saveSongPassesBothRangesInSeconds,Commit body is mapped to separate snippet and answer ranges in seconds.,9
 junit,api/prep/controller/SongEditorControllerTest.java,SongEditorControllerTest,discardDraftReturnsNoContent,Discarding a draft returns 204.,9
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,songDetailsAreReturnedAsJson,Details JSON has the documented field names and time format.,9
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,updatePassesAuthorsAndTitle,Update body is mapped and returns 204.,8
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,updateReturnsBadRequestForMissingMetadata,Missing metadata returns 400 with E000.,8
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,deleteDoesNotRequireBody,A song can be deleted without a request body.,9
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,deletingMissingSongReturnsNotFound,A missing song returns 404 with E001.,8
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,malformedSongIdIsRejected,A malformed ID returns 400 without calling the service.,7
 junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,failedAnswerWriteLeavesNothingBehindAndCanBeRetried,"A failed MP3 write rolls back the song and removes the other clip, and a retry succeeds.",9
 junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,failedCommitKeepsMp3sAndCanBeRetried,A failed commit does not delete MP3s that the song may need and a retry succeeds.,10
 junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,repeatedCreationDoesNotTouchTheExistingSong,Creating a song with an existing ID leaves the original row and clips unchanged.,9
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,updatedSongIsReturnedWithItsStoredLastChange,Edited metadata and last change survive the round trip through PostgreSQL.,9
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,deletedSongKeepsItsRowsButCanNoLongerBeFound,"Deletion is stored for the song, track and album without removing rows.",10
 junit,io/assets/LocalAssetGatewayTest.java,Drafts,newDraftReplacesThePreviousOne,Only the latest draft MP3 is kept.,9
 junit,io/assets/LocalAssetGatewayTest.java,Drafts,findsCurrentDraftUntilItIsRemoved,"The current draft is found after it is saved, and none is found before that or after removal.",9
 junit,io/assets/LocalAssetGatewayTest.java,Drafts,currentDraftIgnoresUnexpectedFiles,Other MP3 files in the draft folder are neither returned nor cause a failure.,8

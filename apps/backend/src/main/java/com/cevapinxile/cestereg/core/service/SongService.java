@@ -4,6 +4,8 @@
  */
 package com.cevapinxile.cestereg.core.service;
 
+import com.cevapinxile.cestereg.api.prep.dto.request.UpdateSongRequest;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongDetailsResponse;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.persistence.entity.SongEntity;
 import java.util.UUID;
@@ -18,4 +20,17 @@ public interface SongService {
   byte[] playSnippet(UUID songId) throws DerivedException;
 
   byte[] playAnswer(UUID songId) throws DerivedException;
+
+  SongDetailsResponse getSongDetails(UUID songId) throws DerivedException;
+
+  void updateSong(UUID songId, UpdateSongRequest request) throws DerivedException;
+
+  /**
+   * Hides the song and removes it from its albums. Rows and MP3s are kept, because games that
+   * already scheduled the song still play it.
+   *
+   * @param songId song to delete
+   * @throws DerivedException if the song does not exist or was already deleted
+   */
+  void deleteSong(UUID songId) throws DerivedException;
 }

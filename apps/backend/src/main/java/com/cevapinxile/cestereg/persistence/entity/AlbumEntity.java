@@ -58,10 +58,10 @@ public class AlbumEntity implements Serializable {
   @Size(max = 2147483647)
   @Column(name = "custom_question")
   private String customQuestion;
-  
+
   @Column(name = "changed_at")
   private LocalDateTime changedAt;
-  
+
   @Column(name = "deleted", nullable = false)
   private Boolean deleted = false;
 
@@ -114,21 +114,21 @@ public class AlbumEntity implements Serializable {
     this.customQuestion = customQuestion;
   }
 
-    public LocalDateTime getChangedAt() {
-        return changedAt;
-    }
+  public LocalDateTime getChangedAt() {
+    return changedAt;
+  }
 
-    public void setChangedAt(LocalDateTime changedAt) {
-        this.changedAt = changedAt;
-    }
+  public void setChangedAt(LocalDateTime changedAt) {
+    this.changedAt = changedAt;
+  }
 
-    public Boolean getDeleted() {
-        return deleted;
-    }
+  public Boolean getDeleted() {
+    return deleted;
+  }
 
-    public void setDeleted(Boolean deleted) {
-        this.deleted = deleted;
-    }
+  public void setDeleted(Boolean deleted) {
+    this.deleted = deleted;
+  }
 
   @XmlTransient
   public List<CategoryEntity> getCategoryList() {

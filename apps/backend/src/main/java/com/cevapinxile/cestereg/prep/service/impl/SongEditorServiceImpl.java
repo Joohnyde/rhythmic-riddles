@@ -8,8 +8,8 @@ import static com.cevapinxile.cestereg.common.cancellation.CancellationUtils.che
 
 import com.cevapinxile.cestereg.api.prep.dto.request.Mp3CropRange;
 import com.cevapinxile.cestereg.api.prep.dto.request.SaveSongRequest;
-import com.cevapinxile.cestereg.api.prep.dto.response.SongPreview;
 import com.cevapinxile.cestereg.api.prep.dto.response.SongSearchResponse;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongSearchResult;
 import com.cevapinxile.cestereg.common.exception.AssetAccessException;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
@@ -69,7 +69,7 @@ public class SongEditorServiceImpl implements SongEditorService {
 
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-  private final Cache<SearchCacheKey, List<SongPreview>> searchCache =
+  private final Cache<SearchCacheKey, List<SongSearchResult>> searchCache =
       Caffeine.newBuilder().maximumSize(1_000).expireAfterWrite(Duration.ofMinutes(15)).build();
 
   @Override
@@ -80,13 +80,14 @@ public class SongEditorServiceImpl implements SongEditorService {
       throw new MissingArgumentException("You must provide a search term");
     }
 
-    final List<Callable<List<SongPreview>>> tasks =
+    final List<Callable<List<SongSearchResult>>> tasks =
         List.of(
             () -> cachedSearch(youtubeProvider, term),
             () -> cachedSearch(spotifyProvider, term),
             () -> cachedSearch(appleMusicProvider, term));
 
-    final List<Future<List<SongPreview>>> results = executor.invokeAll(tasks, 10, TimeUnit.SECONDS);
+    final List<Future<List<SongSearchResult>>> results =
+        executor.invokeAll(tasks, 10, TimeUnit.SECONDS);
 
     return new SongSearchResponse(
         getSuccessfulResult(results.get(0)),
@@ -100,21 +101,21 @@ public class SongEditorServiceImpl implements SongEditorService {
    * <p>The provider is called outside of the cache, because an atomic load would make other
    * searches wait for a slow or canceled one. At worst, two equal searches both call the provider.
    */
-  private List<SongPreview> cachedSearch(final MusicProvider provider, final String term)
+  private List<SongSearchResult> cachedSearch(final MusicProvider provider, final String term)
       throws DerivedException {
     final SearchCacheKey key = new SearchCacheKey(provider.getType(), term);
-    final List<SongPreview> cached = searchCache.getIfPresent(key);
+    final List<SongSearchResult> cached = searchCache.getIfPresent(key);
     if (cached != null) {
       return cached;
     }
 
-    final List<SongPreview> songs = provider.search(term);
+    final List<SongSearchResult> songs = provider.search(term);
     checkCancellation();
     searchCache.put(key, songs);
     return songs;
   }
 
-  private List<SongPreview> getSuccessfulResult(final Future<List<SongPreview>> result)
+  private List<SongSearchResult> getSuccessfulResult(final Future<List<SongSearchResult>> result)
       throws InterruptedException {
     try {
       return result.get();

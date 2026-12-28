@@ -4,12 +4,19 @@
  */
 package com.cevapinxile.cestereg.api.prep.dto.response;
 
+import com.cevapinxile.cestereg.persistence.entity.AlbumEntity;
+import java.util.UUID;
+
 /**
- * Song found by a music provider.
+ * Album that contains a song.
  *
- * @param url link to the song
- * @param image link to its cover image
+ * @param id album ID
  * @param name display name
  * @author denijal
  */
-public record SongPreview(String url, String image, String name) {}
+public record AlbumPreview(UUID id, String name) {
+
+  public AlbumPreview(final AlbumEntity album) {
+    this(album.getId(), album.getName());
+  }
+}

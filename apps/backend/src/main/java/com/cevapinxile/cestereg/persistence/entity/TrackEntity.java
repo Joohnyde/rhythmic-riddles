@@ -52,7 +52,7 @@ public class TrackEntity implements Serializable {
   @Size(max = 2147483647)
   @Column(name = "custom_answer")
   private String customAnswer;
-  
+
   @Column(name = "deleted", nullable = false)
   private Boolean deleted = false;
 
@@ -97,13 +97,13 @@ public class TrackEntity implements Serializable {
   }
 
   public Boolean getDeleted() {
-      return deleted;
+    return deleted;
   }
 
   public void setDeleted(Boolean deleted) {
-      this.deleted = deleted;
+    this.deleted = deleted;
   }
-  
+
   @XmlTransient
   public List<ScheduleEntity> getScheduleList() {
     return scheduleList;

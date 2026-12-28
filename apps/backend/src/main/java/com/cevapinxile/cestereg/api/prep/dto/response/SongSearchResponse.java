@@ -17,6 +17,6 @@ import java.util.List;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record SongSearchResponse(
-    List<SongPreview> youtubeResults,
-    List<SongPreview> spotifyResults,
-    List<SongPreview> appleMusicResults) {}
+    List<SongSearchResult> youtubeResults,
+    List<SongSearchResult> spotifyResults,
+    List<SongSearchResult> appleMusicResults) {}

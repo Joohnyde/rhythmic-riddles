@@ -4,14 +4,23 @@
  */
 package com.cevapinxile.cestereg.core.service.impl;
 
+import com.cevapinxile.cestereg.api.prep.dto.request.UpdateSongRequest;
+import com.cevapinxile.cestereg.api.prep.dto.response.AlbumPreview;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongDetailsResponse;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
+import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
+import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
 import com.cevapinxile.cestereg.core.gateway.AssetGateway;
 import com.cevapinxile.cestereg.core.service.SongService;
 import com.cevapinxile.cestereg.persistence.entity.SongEntity;
+import com.cevapinxile.cestereg.persistence.entity.TrackEntity;
 import com.cevapinxile.cestereg.persistence.repository.SongRepository;
 import jakarta.transaction.Transactional;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -55,5 +64,65 @@ public class SongServiceImpl implements SongService {
       assetGateway.removeSongMp3s(songId);
       throw e;
     }
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public SongDetailsResponse getSongDetails(final UUID songId) throws DerivedException {
+    final SongEntity song = findSong(songId);
+    final List<AlbumPreview> albums =
+        song.getTrackList().stream()
+            .filter(track -> !track.getDeleted())
+            .map(TrackEntity::getAlbumId)
+            .filter(album -> album != null && !album.getDeleted())
+            .map(AlbumPreview::new)
+            .distinct()
+            .toList();
+    return new SongDetailsResponse(
+        song.getId(), song.getAuthors(), song.getName(), albums, song.getChangedAt());
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void updateSong(final UUID songId, final UpdateSongRequest request)
+      throws DerivedException {
+    if (StringUtils.isAnyBlank(request.authors(), request.title())) {
+      throw new MissingArgumentException("Song authors and title must be given");
+    }
+
+    final SongEntity song = findSong(songId);
+    song.setAuthors(request.authors());
+    song.setName(request.title());
+    song.setChangedAt(LocalDateTime.now());
+    songRepository.saveAndFlush(song);
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void deleteSong(final UUID songId) throws DerivedException {
+    final SongEntity song = findSong(songId);
+    final LocalDateTime now = LocalDateTime.now();
+    song.setDeleted(true);
+    song.setChangedAt(now);
+
+    for (final TrackEntity track : song.getTrackList()) {
+      if (track.getDeleted()) {
+        continue;
+      }
+      track.setDeleted(true);
+      if (track.getAlbumId() != null) {
+        track.getAlbumId().setChangedAt(now);
+      }
+    }
+
+    // Also writes the tracks and albums, because they were loaded in this transaction
+    songRepository.saveAndFlush(song);
+  }
+
+  private SongEntity findSong(final UUID songId) throws DerivedException {
+    return songRepository
+        .findByIdAndDeletedFalse(songId)
+        .orElseThrow(() ->
+            new InvalidReferencedObjectException("Song with id " + songId + " does not exist"));
   }
 }

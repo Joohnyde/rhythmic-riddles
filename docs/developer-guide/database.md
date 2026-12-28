@@ -196,7 +196,7 @@ Columns:
 - `id (uuid, PK)` — application-assigned UUID
 - `name (varchar, required)` — display name
 - `custom_question (varchar, optional)` — optional per-album question override. If null the question is "Guess the song"
-- `changed_at (timestamp, optional)` — last time an album changed its properties or tracks
+- `changed_at (timestamp, optional)` — last time an album changed its properties or tracks. Null if unknown
 - `deleted (boolean, required)` — deleted flag, false by default
 
 ### `playback_delay`
@@ -230,7 +230,7 @@ Columns:
 - `name (varchar, required)`
 - `snippet_duration (double, required)` — seconds
 - `answer_duration (double, required)` — seconds
-- `changed_at (timestamp, optional)` — last time a song changed its properties or tracks
+- `changed_at (timestamp, optional)` — when the song was created, edited or deleted last. Null if unknown
 - `deleted (boolean, required)` — deleted flag, false by default
 
 ### `track`
@@ -244,6 +244,9 @@ Columns:
 - `song_id (uuid, FK → song.id)`
 - `custom_answer (varchar, optional)` — optional per-track question override. If null the question is 'SONG_AUTHORS - SONG_NAME'
 - `deleted (boolean, required)` — deleted flag, false by default
+
+Deleting a song only sets `deleted` on the song and its tracks. The rows stay, because `schedule`
+references them, but new categories no longer pick those tracks.
 
 ### `game`
 
