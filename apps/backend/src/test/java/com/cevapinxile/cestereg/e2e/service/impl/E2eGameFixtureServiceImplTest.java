@@ -1,10 +1,12 @@
 package com.cevapinxile.cestereg.e2e.service.impl;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -27,11 +29,13 @@ import com.cevapinxile.cestereg.persistence.repository.TeamRepository;
 import com.cevapinxile.cestereg.persistence.repository.TrackRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -137,6 +141,25 @@ class E2eGameFixtureServiceImplTest {
 
     verify(scheduleRepository).saveAndFlush(any(ScheduleEntity.class));
     verify(interruptRepository, never()).saveAllAndFlush(any());
+  }
+
+  @Test
+  void tracksOfAnAlbumUseDifferentSongsAndReuseExistingTracks()
+      throws E2eGameFixtureValidationException {
+    stubRepositoryEchoSaves();
+    final E2eGameFixtureRequest.Track track = new E2eGameFixtureRequest.Track("Answer", null);
+    final TrackEntity existing = new TrackEntity(UUID.randomUUID());
+    when(trackRepository.findByAlbumAndSong(any(), any()))
+        .thenReturn(Optional.empty(), Optional.of(existing));
+
+    service.createFixture(fixtureWithTracks(List.of(track, track)));
+
+    final ArgumentCaptor<TrackEntity> saved = ArgumentCaptor.forClass(TrackEntity.class);
+    verify(trackRepository, times(2)).saveAndFlush(saved.capture());
+    final TrackEntity first = saved.getAllValues().get(0);
+    final TrackEntity second = saved.getAllValues().get(1);
+    assertThat(first.getSongId().getId()).isNotEqualTo(second.getSongId().getId());
+    assertThat(second.getId()).isEqualTo(existing.getId());
   }
 
   @Test
@@ -260,6 +283,11 @@ class E2eGameFixtureServiceImplTest {
   }
 
   private static E2eGameFixtureRequest fixtureWithUnscheduledTrack() {
+    return fixtureWithTracks(List.of(new E2eGameFixtureRequest.Track("Answer A", null)));
+  }
+
+  private static E2eGameFixtureRequest fixtureWithTracks(
+      final List<E2eGameFixtureRequest.Track> tracks) {
     UUID teamId = UUID.randomUUID();
     return new E2eGameFixtureRequest(
         UUID.randomUUID(),
@@ -275,10 +303,7 @@ class E2eGameFixtureServiceImplTest {
                 1,
                 false,
                 new E2eGameFixtureRequest.Album(
-                    UUID.randomUUID(),
-                    "Album A",
-                    "Question A",
-                    List.of(new E2eGameFixtureRequest.Track("Answer A", null))))));
+                    UUID.randomUUID(), "Album A", "Question A", tracks))));
   }
 
   private static E2eGameFixtureRequest fixtureWithScheduleButNoInterrupts() {

@@ -143,6 +143,42 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
   }
 
   @Test
+  void schemaScriptMergesDuplicateTracksOfOlderDatabases() {
+    jdbc.execute("DROP INDEX uq_track_album_song");
+    final UUID albumId = fixture.album("Album");
+    final UUID songId = fixture.song("Artist", "Song", 20.0, 8.0);
+    final UUID deletedTrackId = fixture.track(albumId, songId, null);
+    final UUID keptTrackId = fixture.track(albumId, songId, "Answer");
+    final UUID firstTrackId = new UUID(0, 1);
+    jdbc.update(
+        "INSERT INTO track (id, album_id, song_id) VALUES (?, ?, ?)",
+        firstTrackId,
+        albumId,
+        songId);
+    final UUID otherTrackId =
+        fixture.track(albumId, fixture.song("Artist", "Other song", 20.0, 8.0), null);
+    jdbc.update("UPDATE track SET deleted = true WHERE id = ?", deletedTrackId);
+    final UUID categoryId =
+        fixture.category(fixture.game("DUPL", 2, 2, 1), albumId, null, 1, false);
+    final UUID movedScheduleId = fixture.schedule(categoryId, deletedTrackId, 1, null, null);
+    final UUID otherScheduleId = fixture.schedule(categoryId, otherTrackId, 2, null, null);
+
+    executeProductionSql("db_01_create_schema.sql");
+    executeProductionSql("db_01_create_schema.sql");
+
+    assertEquals(0, count("track", deletedTrackId));
+    assertEquals(0, count("track", firstTrackId));
+    assertEquals(
+        "Answer",
+        jdbc.queryForObject(
+            "SELECT custom_answer FROM track WHERE id = ?", String.class, keptTrackId));
+    assertEquals(keptTrackId, scheduledTrack(movedScheduleId));
+    assertEquals(otherTrackId, scheduledTrack(otherScheduleId));
+    jdbc.update("UPDATE track SET deleted = true WHERE id = ?", keptTrackId);
+    assertThrows(DataIntegrityViolationException.class, () -> fixture.track(albumId, songId, null));
+  }
+
+  @Test
   void databaseRejectsDuplicateRoomCodes() {
     fixture.game("DUPE", 0, 3, 2);
 
@@ -158,6 +194,11 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
               }
               return null;
             });
+  }
+
+  private UUID scheduledTrack(final UUID scheduleId) {
+    return jdbc.queryForObject(
+        "SELECT track_id FROM schedule WHERE id = ?", UUID.class, scheduleId);
   }
 
   private int count(final String table, final UUID id) {

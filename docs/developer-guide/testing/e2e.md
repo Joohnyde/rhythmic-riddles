@@ -264,6 +264,10 @@ Important fields:
 
 The current `Track` fixture payload should stay minimal. Do not send removed track metadata fields just because older examples did.
 
+The backend picks the song by track position, so an album never contains the same song twice. There
+are three fixture songs, which limits an album to three tracks. If a reused album already contains the
+song, its track is reused. The `setup-e2e-schema` scripts give all songs the durations of the first one.
+
 ## Stage meanings in fixtures
 
 | Stage number | Runtime stage | Meaning                                             |

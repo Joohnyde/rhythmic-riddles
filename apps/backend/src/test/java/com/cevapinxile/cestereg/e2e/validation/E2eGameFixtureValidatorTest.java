@@ -2,9 +2,13 @@ package com.cevapinxile.cestereg.e2e.validation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.cevapinxile.cestereg.e2e.E2eCatalogFixtureRequest;
 import com.cevapinxile.cestereg.e2e.E2eGameFixtureRequest;
 import com.cevapinxile.cestereg.e2e.E2eGameFixtureValidator;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -57,6 +61,30 @@ class E2eGameFixtureValidatorTest {
                     album(List.of(track("A", schedule(1, now, null, List.of())))))));
 
     assertThat(validator.validate(request)).anyMatch(v -> v.contains("is not chosen"));
+  }
+
+  @Test
+  void rejectsAlbumsWithMoreTracksThanFixtureSongs() {
+    E2eGameFixtureRequest.Category category =
+        category(
+            UUID.randomUUID(),
+            null,
+            null,
+            false,
+            album(Collections.nCopies(4, track("Unscheduled", null))));
+    String violation = "album.tracks must contain at most 3 tracks";
+
+    assertThat(
+            validator.validate(request(1, 2, List.of(team(UUID.randomUUID())), List.of(category))))
+        .containsExactly("categories[0]." + violation);
+
+    // Attached catalogs are only checked by Bean Validation
+    try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+      assertThat(factory.getValidator().validate(new E2eCatalogFixtureRequest(List.of(category))))
+          .singleElement()
+          .satisfies(
+              v -> assertThat(v.getPropertyPath()).hasToString("categories[0].album.tracks"));
+    }
   }
 
   @Test

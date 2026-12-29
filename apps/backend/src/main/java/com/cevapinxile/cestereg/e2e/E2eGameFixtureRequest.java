@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -35,7 +36,11 @@ public record E2eGameFixtureRequest(
       @NotNull UUID id,
       @NotBlank String name,
       String customQuestion,
-      @NotEmpty List<@Valid Track> tracks) {}
+      @NotEmpty @Size(max = Album.MAX_TRACKS) List<@Valid Track> tracks) {
+
+    // One per fixture song in TrackEntity
+    static final int MAX_TRACKS = 3;
+  }
 
   public record Track(String customAnswer, @Valid Schedule schedule) {}
 

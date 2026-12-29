@@ -19,6 +19,7 @@ published release version from the development source version.
 - Added request cancellation through `DELETE /api/v1/requests/{requestId}` for song search and draft creation.
 - Added `/api/v1/songs/{songId}` for viewing a song with its albums, editing its authors and title, and deleting it. Deleted songs are no longer picked for new categories, while games that already scheduled them still play them.
 - Added `changed_at` and `deleted` columns for songs and albums, and `deleted` for tracks. Existing databases need `db_01_create_schema.sql` to be run again.
+- An album can no longer contain the same song twice. Running `db_01_create_schema.sql` again merges existing duplicates. Songs that games already scheduled stay playable, but an album that contained a song twice has one song less afterwards.
 
 ## [0.3.0] - UI Overhaul Release - 2026-12-25
 

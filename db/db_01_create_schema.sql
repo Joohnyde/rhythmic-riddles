@@ -1,6 +1,6 @@
 -- =====================================================================
 -- RhythmicRiddles - Idempotent schema bootstrap (PostgreSQL)
--- Safe to run multiple times. Does NOT drop anything.
+-- Safe to run multiple times. Only removes duplicate tracks.
 --
 -- Notes:
 -- - This is a schema file (tables/constraints/indexes/extensions).
@@ -112,6 +112,25 @@ ALTER TABLE public.track
   ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
 
 -- ------------------------------------------------------------
+-- Duplicate tracks (older databases could contain a song twice in one album)
+-- ------------------------------------------------------------
+-- Games must keep their scheduled songs, so schedules move to the kept track first
+WITH ranked AS (
+  SELECT id, FIRST_VALUE(id) OVER (PARTITION BY album_id, song_id ORDER BY deleted, custom_answer IS NULL, id) AS kept_id
+  FROM public.track
+  WHERE album_id IS NOT NULL AND song_id IS NOT NULL
+)
+UPDATE public.schedule s SET track_id = r.kept_id
+FROM ranked r WHERE s.track_id = r.id AND r.id <> r.kept_id;
+
+WITH ranked AS (
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY album_id, song_id ORDER BY deleted, custom_answer IS NULL, id) AS position
+  FROM public.track
+  WHERE album_id IS NOT NULL AND song_id IS NOT NULL
+)
+DELETE FROM public.track t USING ranked r WHERE t.id = r.id AND r.position > 1;
+
+-- ------------------------------------------------------------
 -- Primary keys (guarded by constraint name)
 -- ------------------------------------------------------------
 DO $$
@@ -174,6 +193,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_team_button_code
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_game_code
   ON public.game USING btree (code);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_track_album_song
+  ON public.track USING btree (album_id, song_id);
+
+CREATE INDEX IF NOT EXISTS idx_track_song
+  ON public.track USING btree (song_id);
 
 CREATE INDEX IF NOT EXISTS idx_game_active_date
     ON game (date DESC)

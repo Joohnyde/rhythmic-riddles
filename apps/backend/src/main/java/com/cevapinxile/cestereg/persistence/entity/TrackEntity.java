@@ -34,13 +34,20 @@ import java.util.UUID;
   @NamedQuery(name = "TrackEntity.findAll", query = "SELECT t FROM TrackEntity t"),
   @NamedQuery(
       name = "TrackEntity.findByCustomAnswer",
-      query = "SELECT t FROM TrackEntity t WHERE t.customAnswer = :customAnswer")
+      query = "SELECT t FROM TrackEntity t WHERE t.customAnswer = :customAnswer"),
+  @NamedQuery(
+      name = "TrackEntity.findByAlbumAndSong",
+      query = "SELECT t FROM TrackEntity t WHERE t.albumId = :album AND t.songId = :song")
 })
 public class TrackEntity implements Serializable {
 
   private static final long serialVersionUID = 1L;
-  private static final SongEntity E2E_SONG =
-      new SongEntity(UUID.fromString("c041398e-8e63-40ed-8f17-d7f1ca8ca405"));
+  // Seeded songs with clips, one per fixture track position
+  private static final List<SongEntity> E2E_SONGS =
+      List.of(
+          new SongEntity(UUID.fromString("c041398e-8e63-40ed-8f17-d7f1ca8ca405")),
+          new SongEntity(UUID.fromString("51ebda2d-056e-407c-8a71-352a88fa0136")),
+          new SongEntity(UUID.fromString("5a5096a5-14ed-4b46-ae6f-75ce8ed8df70")));
 
   @Id
   @Basic(optional = false)
@@ -73,10 +80,10 @@ public class TrackEntity implements Serializable {
     this.id = id;
   }
 
-  public TrackEntity(E2eGameFixtureRequest.Track trackFixture, AlbumEntity newAlbum) {
+  public TrackEntity(E2eGameFixtureRequest.Track trackFixture, AlbumEntity newAlbum, int position) {
     this.id = UUID.randomUUID();
     this.customAnswer = trackFixture.customAnswer();
-    this.songId = E2E_SONG;
+    this.songId = E2E_SONGS.get(position);
     this.albumId = newAlbum;
   }
 
