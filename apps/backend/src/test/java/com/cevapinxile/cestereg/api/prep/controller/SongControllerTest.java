@@ -14,7 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cevapinxile.cestereg.api.prep.dto.request.UpdateSongRequest;
 import com.cevapinxile.cestereg.api.prep.dto.response.AlbumPreview;
+import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.prep.dto.response.SongDetailsResponse;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongPreview;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
 import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
 import com.cevapinxile.cestereg.core.service.SongService;
@@ -39,16 +41,49 @@ class SongControllerTest {
   @MockitoBean private SongService songService;
 
   @Test
+  void songListPassesFiltersAndLeavesOutMissingAnswers() throws Exception {
+    final UUID albumId = UUID.randomUUID();
+    final UUID trackId = UUID.randomUUID();
+    when(songService.getSongs("so", albumId, songId, 2, 5))
+        .thenReturn(
+            new PageResponse<>(
+                List.of(
+                    new SongPreview(songId, "Artist", "Song", trackId, "Answer"),
+                    new SongPreview(UUID.randomUUID(), "Artist", "Song", null, null)),
+                2,
+                5,
+                12));
+
+    mockMvc
+        .perform(
+            get("/api/v1/songs?search=so&page=2&size=5")
+                .param("inAlbum", albumId.toString())
+                .param("notInAlbum", songId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].title").value("Song"))
+        .andExpect(jsonPath("$.items[0].customAnswer").value("Answer"))
+        .andExpect(jsonPath("$.items[0].trackId").value(trackId.toString()))
+        .andExpect(jsonPath("$.items[1].trackId").doesNotHaveJsonPath())
+        .andExpect(jsonPath("$.items[1].customAnswer").doesNotHaveJsonPath())
+        .andExpect(jsonPath("$.total").value(12));
+  }
+
+  @Test
   void songDetailsAreReturnedAsJson() throws Exception {
-    final AlbumPreview album = new AlbumPreview(UUID.randomUUID(), "Album");
+    final UUID trackId = UUID.randomUUID();
     when(songService.getSongDetails(songId))
         .thenReturn(
             new SongDetailsResponse(
                 songId,
                 "Artist",
                 "Song",
-                List.of(album),
-                LocalDateTime.of(2026, 12, 28, 15, 29, 4)));
+                LocalDateTime.of(2026, 12, 28, 15, 29, 4),
+                new PageResponse<>(
+                    List.of(
+                        new AlbumPreview(UUID.randomUUID(), "Album", null, 1, trackId, "Answer")),
+                    0,
+                    20,
+                    1)));
 
     mockMvc
         .perform(get(SONG, songId))
@@ -56,8 +91,11 @@ class SongControllerTest {
         .andExpect(jsonPath("$.id").value(songId.toString()))
         .andExpect(jsonPath("$.authors").value("Artist"))
         .andExpect(jsonPath("$.title").value("Song"))
-        .andExpect(jsonPath("$.albums[0].name").value("Album"))
-        .andExpect(jsonPath("$.changedAt").value("2026-12-28T15:29:04"));
+        .andExpect(jsonPath("$.changedAt").value("2026-12-28T15:29:04"))
+        .andExpect(jsonPath("$.albums.items[0].name").value("Album"))
+        .andExpect(jsonPath("$.albums.items[0].customQuestion").doesNotHaveJsonPath())
+        .andExpect(jsonPath("$.albums.items[0].trackId").value(trackId.toString()))
+        .andExpect(jsonPath("$.albums.total").value(1));
   }
 
   @Test

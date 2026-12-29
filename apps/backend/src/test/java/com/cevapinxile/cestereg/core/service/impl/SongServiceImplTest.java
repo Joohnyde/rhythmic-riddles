@@ -13,8 +13,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.cevapinxile.cestereg.api.prep.dto.request.UpdateSongRequest;
-import com.cevapinxile.cestereg.api.prep.dto.response.AlbumPreview;
-import com.cevapinxile.cestereg.api.prep.dto.response.SongDetailsResponse;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
 import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
 import com.cevapinxile.cestereg.core.gateway.AssetGateway;
@@ -22,6 +20,7 @@ import com.cevapinxile.cestereg.core.gateway.BroadcastGateway;
 import com.cevapinxile.cestereg.persistence.entity.AlbumEntity;
 import com.cevapinxile.cestereg.persistence.entity.SongEntity;
 import com.cevapinxile.cestereg.persistence.entity.TrackEntity;
+import com.cevapinxile.cestereg.persistence.repository.AlbumRepository;
 import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.SongRepository;
 import com.cevapinxile.cestereg.persistence.repository.TeamRepository;
@@ -190,57 +189,10 @@ public class SongServiceImplTest {
     private static final LocalDateTime CREATED_AT = LocalDateTime.of(2026, 1, 1, 12, 0);
 
     @Mock private SongRepository songRepository;
+    @Mock private AlbumRepository albumRepository;
     @Mock private AssetGateway assetGateway;
 
     @InjectMocks private SongServiceImpl songService;
-
-    @Test
-    void songDetailsContainMetadataAlbumsAndLastChange() throws Exception {
-      final AlbumEntity first = new AlbumEntity(UUID.randomUUID(), "First");
-      final AlbumEntity second = new AlbumEntity(UUID.randomUUID(), "Second");
-      final SongEntity song = givenSong(track(first), track(second));
-
-      assertEquals(
-          new SongDetailsResponse(
-              song.getId(),
-              "Artist",
-              "Song",
-              List.of(
-                  new AlbumPreview(first.getId(), "First"),
-                  new AlbumPreview(second.getId(), "Second")),
-              CREATED_AT),
-          songService.getSongDetails(song.getId()));
-    }
-
-    @Test
-    void songDetailsSkipDeletedTracksDeletedAlbumsAndTracksWithoutAlbum() throws Exception {
-      final TrackEntity deletedTrack = track(new AlbumEntity(UUID.randomUUID(), "Removed from"));
-      deletedTrack.setDeleted(true);
-      final AlbumEntity deletedAlbum = new AlbumEntity(UUID.randomUUID(), "Deleted");
-      deletedAlbum.setDeleted(true);
-      final SongEntity song = givenSong(deletedTrack, track(deletedAlbum), track(null));
-
-      assertEquals(List.of(), songService.getSongDetails(song.getId()).albums());
-    }
-
-    @Test
-    void songDetailsListAnAlbumOnceEvenIfItContainsTheSongTwice() throws Exception {
-      final AlbumEntity album = new AlbumEntity(UUID.randomUUID(), "Album");
-      final SongEntity song = givenSong(track(album), track(album));
-
-      assertEquals(1, songService.getSongDetails(song.getId()).albums().size());
-    }
-
-    @Test
-    void songDetailsSupportSongsWithoutAlbumsOrLastChange() throws Exception {
-      final SongEntity song = givenSong();
-      song.setChangedAt(null);
-
-      final SongDetailsResponse details = songService.getSongDetails(song.getId());
-
-      assertEquals(List.of(), details.albums());
-      assertNull(details.changedAt());
-    }
 
     @Test
     void updateReplacesMetadataAndLastChangeOnly() throws Exception {
@@ -313,7 +265,7 @@ public class SongServiceImplTest {
     @Test
     void missingOrDeletedSongsCannotBeReadUpdatedOrDeleted() {
       final UUID songId = UUID.randomUUID();
-      when(songRepository.findByIdAndDeletedFalse(songId)).thenReturn(Optional.empty());
+      when(songRepository.findActive(songId)).thenReturn(Optional.empty());
 
       assertThrows(
           InvalidReferencedObjectException.class, () -> songService.getSongDetails(songId));
@@ -331,7 +283,7 @@ public class SongServiceImplTest {
       song.setName("Song");
       song.setChangedAt(CREATED_AT);
       song.setTrackList(List.of(tracks));
-      when(songRepository.findByIdAndDeletedFalse(song.getId())).thenReturn(Optional.of(song));
+      when(songRepository.findActive(song.getId())).thenReturn(Optional.of(song));
       return song;
     }
 

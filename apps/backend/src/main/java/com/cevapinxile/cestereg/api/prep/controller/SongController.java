@@ -9,6 +9,7 @@ import static com.cevapinxile.cestereg.api.support.ApiErrorResponses.handleApiEx
 import com.cevapinxile.cestereg.api.prep.dto.request.UpdateSongRequest;
 import com.cevapinxile.cestereg.api.prep.dto.response.SongDetailsResponse;
 import com.cevapinxile.cestereg.core.service.SongService;
+import com.cevapinxile.cestereg.core.service.support.Paging;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -49,12 +51,82 @@ public class SongController {
   @Autowired private SongService songService;
 
   @Operation(
+      summary = "List songs",
+      description =
+"""
+Returns one page of songs, sorted by title.
+
+Notes:
+- `trackId` and `customAnswer` belong to the song in `inAlbum`. Null fields are left out.
+- An unknown album ID is not an error. It matches nothing, or excludes nothing.
+""")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Page of songs.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(ref = "PageResponseSongPreview"))),
+    @ApiResponse(
+        responseCode = "400",
+        description = "An album ID, page or size is malformed.",
+        content = @Content),
+    @ApiResponse(
+        responseCode = "422",
+        description = "Page or size is out of range.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E002 - Malformed argument\","
+                                + "\"message\":\"Size must be between 1 and 100\"}"))),
+    @ApiResponse(
+        responseCode = "500",
+        description = "Unexpected internal server error.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E999 - Internal Server Error\","
+                                + "\"message\":\"Unexpected internal error.\"}")))
+  })
+  @GetMapping
+  public ResponseEntity<?> getSongs(
+      @Parameter(description = "Part of the authors or title, ignoring case.")
+          @RequestParam(defaultValue = "")
+          final String search,
+      @Parameter(description = "Only songs in this album.") @RequestParam(required = false)
+          final UUID inAlbum,
+      @Parameter(description = "Only songs that are not in this album.")
+          @RequestParam(required = false)
+          final UUID notInAlbum,
+      @Parameter(description = "Page number, starting at 0.") @RequestParam(defaultValue = "0")
+          final int page,
+      @Parameter(description = "Page size, from 1 to 100.")
+          @RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE)
+          final int size) {
+    try {
+      return ResponseEntity.ok(songService.getSongs(search, inAlbum, notInAlbum, page, size));
+    } catch (Exception ex) {
+      return handleApiException(LOG, ex);
+    }
+  }
+
+  @Operation(
       summary = "Get song details",
       description =
 """
-Returns the metadata of a song and the albums that contain it.
+Returns the metadata of a song and the first page of the albums that contain it.
 
 Notes:
+- `albums` is the first page of GET /api/v1/albums with `withSong`, which also returns the other pages.
 - `changedAt` is null for songs created before changes were tracked.
 """)
   @ApiResponses({

@@ -4,19 +4,25 @@
  */
 package com.cevapinxile.cestereg.api.prep.dto.response;
 
-import com.cevapinxile.cestereg.persistence.entity.AlbumEntity;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.UUID;
 
 /**
- * Album that contains a song.
+ * Album in a list.
  *
  * @param id album ID
  * @param name display name
+ * @param customQuestion custom question, left out if the album uses the default one
+ * @param songCount number of songs in the album
+ * @param trackId track of the requested song in this album, left out if no song was requested
+ * @param customAnswer custom answer of the requested song in this album, left out if there is none
  * @author denijal
  */
-public record AlbumPreview(UUID id, String name) {
-
-  public AlbumPreview(final AlbumEntity album) {
-    this(album.getId(), album.getName());
-  }
-}
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record AlbumPreview(
+    UUID id,
+    String name,
+    String customQuestion,
+    long songCount,
+    UUID trackId,
+    String customAnswer) {}

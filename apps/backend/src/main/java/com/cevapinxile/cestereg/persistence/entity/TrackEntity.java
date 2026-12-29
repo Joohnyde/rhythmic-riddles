@@ -4,6 +4,7 @@
  */
 package com.cevapinxile.cestereg.persistence.entity;
 
+import com.cevapinxile.cestereg.api.prep.dto.request.TrackChange;
 import com.cevapinxile.cestereg.e2e.E2eGameFixtureRequest;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
@@ -37,7 +38,22 @@ import java.util.UUID;
       query = "SELECT t FROM TrackEntity t WHERE t.customAnswer = :customAnswer"),
   @NamedQuery(
       name = "TrackEntity.findByAlbumAndSong",
-      query = "SELECT t FROM TrackEntity t WHERE t.albumId = :album AND t.songId = :song")
+      query = "SELECT t FROM TrackEntity t WHERE t.albumId = :album AND t.songId = :song"),
+  @NamedQuery(
+      name = "TrackEntity.findAllChangeable",
+      query =
+          """
+          SELECT t
+          FROM   TrackEntity t
+          JOIN FETCH t.albumId a
+          JOIN FETCH t.songId s
+          WHERE  t.id IN :ids
+            AND a.deleted = false
+            AND s.deleted = false
+          """),
+  @NamedQuery(
+      name = "TrackEntity.findByAlbumsAndSongs",
+      query = "SELECT t FROM TrackEntity t WHERE t.albumId IN :albums AND t.songId IN :songs")
 })
 public class TrackEntity implements Serializable {
 
@@ -78,6 +94,13 @@ public class TrackEntity implements Serializable {
 
   public TrackEntity(UUID id) {
     this.id = id;
+  }
+
+  public TrackEntity(TrackChange change, AlbumEntity album, SongEntity song) {
+    this.id = UUID.randomUUID();
+    this.customAnswer = change.customAnswer();
+    this.albumId = album;
+    this.songId = song;
   }
 
   public TrackEntity(E2eGameFixtureRequest.Track trackFixture, AlbumEntity newAlbum, int position) {
