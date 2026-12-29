@@ -284,16 +284,34 @@ junit,core/service/impl/SongServiceImplTest.java,SongCombinedGatewayDelegation,p
 junit,core/service/impl/SongServiceImplTest.java,SongReturnValueRegression,playSnippetDelegatesToAssetGateway,Play snippet delegates to asset gateway.,5
 junit,core/service/impl/SongServiceImplTest.java,SongReturnValueRegression,playAnswerDelegatesToAssetGateway,Play answer delegates to asset gateway.,5
 junit,core/service/impl/SongServiceImplTest.java,SongExactBytePayloads,playSnippetAndAnswerReturnExactGatewayBytes,Play snippet and answer return exact gateway bytes.,5
-junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsContainMetadataAlbumsAndLastChange,"Details return the stored metadata, albums and last change.",9
-junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsSkipDeletedTracksDeletedAlbumsAndTracksWithoutAlbum,Details list only albums that still contain the song.,8
-junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsListAnAlbumOnceEvenIfItContainsTheSongTwice,An album that contains a song twice is listed once.,6
-junit,core/service/impl/SongServiceImplTest.java,SongManagement,songDetailsSupportSongsWithoutAlbumsOrLastChange,Older songs without a last change or albums can still be opened.,8
 junit,core/service/impl/SongServiceImplTest.java,SongManagement,updateReplacesMetadataAndLastChangeOnly,"Editing changes only the authors, title and last change.",9
 junit,core/service/impl/SongServiceImplTest.java,SongManagement,updateRejectsMissingMetadata,Missing or blank authors and titles are rejected without saving.,8
 junit,core/service/impl/SongServiceImplTest.java,SongManagement,deleteMarksSongAndTracksAndTouchesAlbums,"Deleting marks the song and all its tracks, including tracks without an album.",10
 junit,core/service/impl/SongServiceImplTest.java,SongManagement,deleteDoesNotTouchAlbumsTheSongWasAlreadyRemovedFrom,Albums that no longer contain the song keep their last change.,6
 junit,core/service/impl/SongServiceImplTest.java,SongManagement,deleteKeepsMp3sForGamesThatAlreadyScheduledTheSong,Games in progress can still play a song that was deleted.,9
 junit,core/service/impl/SongServiceImplTest.java,SongManagement,missingOrDeletedSongsCannotBeReadUpdatedOrDeleted,Missing and deleted songs map to the not-found error.,9
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,creationStoresABlankQuestionAsNull,A blank question falls back to the default one.,9
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,creationAndUpdateRequireAName,Missing or blank names are rejected without saving.,8
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,updateReplacesNameAndQuestionButKeepsAnswers,Changing the question never changes custom answers.,9
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,updateWithTheSameValuesKeepsTheLastChange,An update without an effect is not tracked as a change.,7
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,answersAreOnlyClearedWithoutACustomQuestion,Answers are only cleared when the album has no custom question afterwards.,9
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,clearingTouchesOnlySongsThatLoseAnAnswer,Songs without an answer and removed songs keep their last change.,7
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,deletionTouchesOnlySongsThatWereStillInTheAlbum,"Deleting marks all tracks, but only songs still in the album change.",9
+junit,core/service/impl/AlbumServiceImplTest.java,AlbumServiceImplTest,missingOrDeletedAlbumsCannotBeReadUpdatedOrDeleted,Missing and deleted albums map to the not-found error.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,addCreatesAMissingTrack,A new track gets the requested answer and a blank one is stored as null.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,addRestoresADeletedTrackWithTheRequestedAnswer,Adding a removed song reuses its row but not its old answer.,10
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,addKeepsAnActiveTrack,Adding a song that is already in the album changes nothing.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,updateReplacesTheAnswer,Updating changes the answer and tracks the change on both sides.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,updateWithTheSameAnswerDoesNothing,An unchanged answer is not tracked as a change.,8
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,updateRequiresAnActiveTrack,Updating a removed track maps to the not-found error.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,removeMarksAnActiveTrackAsDeleted,Removing keeps the row and tracks the change on both sides.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,removeKeepsADeletedTrack,Removing an already removed track changes nothing.,8
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,addRequiresAnExistingAlbumAndSong,Missing and deleted albums and songs map to the not-found error.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,updateAndRemoveRequireAnExistingTrack,Unknown track IDs map to the not-found error.,9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,theSameAlbumAndSongCannotBeChangedTwice,"Repeated changes of one track are rejected, whether it is given by its ID or by album and song.",9
+junit,core/service/impl/TrackServiceImplTest.java,TrackServiceImplTest,emptyListsAndIncompleteChangesAreRejected,"Empty lists, null items and missing fields are rejected.",9
+junit,core/service/support/PagingTest.java,PagingTest,smallestAndLargestSizesAreAccepted,The documented size limits are inclusive.,7
+junit,core/service/support/PagingTest.java,PagingTest,valuesOutOfRangeAreRejected,Invalid pages and sizes are rejected instead of silently corrected.,8
 junit,core/service/impl/ImageServiceImplTest.java,AlbumImageAccess,returnsGatewayImageAssetWithoutLosingPayloadOrMimeMetadata,ImageService preserves the gateway ImageAsset instance so image bytes and MIME metadata reach the API layer unchanged.,8
 junit,core/service/impl/ImageServiceImplTest.java,AlbumImageAccess,propagatesAssetFailureWithoutRemappingItsPublicErrorContract,ImageService does not replace the gateway AssetAccessException and therefore preserves its public error contract.,8
 junit,core/service/impl/TeamServiceImplTest.java,TeamCreationAndCaching,createTeamRejectsBlankNameOrImage,Create team rejects blank name or image.,8
@@ -1311,11 +1329,46 @@ junit,api/prep/controller/SongControllerTest.java,SongControllerTest,updateRetur
 junit,api/prep/controller/SongControllerTest.java,SongControllerTest,deleteDoesNotRequireBody,A song can be deleted without a request body.,9
 junit,api/prep/controller/SongControllerTest.java,SongControllerTest,deletingMissingSongReturnsNotFound,A missing song returns 404 with E001.,8
 junit,api/prep/controller/SongControllerTest.java,SongControllerTest,malformedSongIdIsRejected,A malformed ID returns 400 without calling the service.,7
+junit,api/prep/controller/SongControllerTest.java,SongControllerTest,songListPassesFiltersAndLeavesOutMissingAnswers,List filters are mapped and a missing custom answer is left out of the JSON.,8
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,firstPageIsReturnedByDefault,Paging defaults and list JSON follow the documented contract.,9
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,albumDetailsAreReturnedAsJson,Details JSON has the documented field names and time format.,9
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,createdAlbumIdIsReturned,Creation returns 201 with the album ID as a JSON string.,9
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,updatePassesAllFields,Update body is mapped and returns 204.,8
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,pageOutOfRangeReturnsUnprocessableContent,An invalid page size returns 422 with E002.,8
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,creationReturnsBadRequestForMissingName,A missing name returns 400 with E000.,8
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,deleteDoesNotRequireBody,An album can be deleted without a request body.,9
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,deletingMissingAlbumReturnsNotFound,A missing album returns 404 with E001.,8
+junit,api/prep/controller/AlbumControllerTest.java,AlbumControllerTest,malformedAlbumIdIsRejected,A malformed ID returns 400 without calling the service.,7
+junit,api/prep/controller/TrackControllerTest.java,TrackControllerTest,changesAreReadFromAList,Every action is mapped from one JSON list.,9
+junit,api/prep/controller/TrackControllerTest.java,TrackControllerTest,unknownActionIsRejected,An unknown action returns 400 without calling the service.,8
+junit,api/prep/controller/TrackControllerTest.java,TrackControllerTest,serviceErrorsAreMappedToTheirStatusAndCode,"Missing, unknown and repeated references return 400, 404 and 422 with their codes.",8
 junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,failedAnswerWriteLeavesNothingBehindAndCanBeRetried,"A failed MP3 write rolls back the song and removes the other clip, and a retry succeeds.",9
 junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,failedCommitKeepsMp3sAndCanBeRetried,A failed commit does not delete MP3s that the song may need and a retry succeeds.,10
 junit,core/service/integration/SongCreationAtomicityIntegrationTest.java,SongCreationAtomicityIntegrationTest,repeatedCreationDoesNotTouchTheExistingSong,Creating a song with an existing ID leaves the original row and clips unchanged.,9
 junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,updatedSongIsReturnedWithItsStoredLastChange,Edited metadata and last change survive the round trip through PostgreSQL.,9
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,songIsReturnedWithTheFirstPageOfItsActiveAlbums,Song details list its albums without removed and deleted ones.,9
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,songDetailsContainOnlyTheFirstPageOfManyAlbums,"Song details contain 20 of 21 albums in list order and the total, and the album list returns the last one.",9
 junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,deletedSongKeepsItsRowsButCanNoLongerBeFound,"Deletion is stored for the song, track and album without removing rows.",10
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,songsAreListedInsideAndOutsideOfAnAlbum,"Album filters ignore deleted tracks and songs, and return the ID and answer of the right track.",10
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,unknownAndDeletedAlbumsMatchAndExcludeNoSongs,Unknown and deleted albums are not an error in the song list.,8
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,songSearchMatchesAuthorsOrTitleAndTreatsWildcardsAsText,Song search ignores case and has no wildcards.,9
+junit,core/service/integration/SongManagementIntegrationTest.java,SongManagementIntegrationTest,pagesOfEqualSongTitlesDoNotOverlap,Every song is listed exactly once across pages.,9
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,createdAlbumIsReturnedWithTheFirstPageOfItsActiveSongs,Album details list its songs without removed and deleted ones.,9
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,albumDetailsContainOnlyTheFirstPageOfManySongs,"Album details contain 20 of 21 songs in list order and the total, and the song list returns the last one.",9
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,albumsAreListedWithAndWithoutASong,"Song filters ignore deleted tracks and albums, and return the ID and answer of the right track. Song counts ignore deleted tracks and songs.",10
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,unknownAndDeletedSongsMatchAndExcludeNoAlbums,Unknown and deleted songs are not an error in the album list.,8
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,albumSearchIgnoresCaseAndTreatsWildcardsAsText,Album search ignores case and has no wildcards.,9
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,pagesOfEqualAlbumNamesDoNotOverlap,Every album is listed exactly once across pages.,9
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,clearedCustomAnswersAreStored,Cleared answers and the last change of both sides survive in PostgreSQL.,8
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,deletedAlbumStillPlaysItsScheduledSongs,A running game continues with the songs of a deleted album.,10
+junit,core/service/integration/TrackManagementIntegrationTest.java,TrackManagementIntegrationTest,restoredTrackUsesTheCustomAnswerFromTheRequest,Adding a removed song restores its row with the new answer.,10
+junit,core/service/integration/TrackManagementIntegrationTest.java,TrackManagementIntegrationTest,invalidChangeRollsBackAllOthers,All changes of a request are applied or none of them.,10
+junit,core/service/integration/TrackManagementIntegrationTest.java,TrackManagementIntegrationTest,tracksOfDeletedAlbumsAndSongsCannotBeChanged,Tracks of deleted albums and songs can be neither updated nor removed.,9
+junit,core/service/integration/concurrency/TrackConcurrencyIntegrationTest.java,TrackConcurrencyIntegrationTest,simultaneousAddsOfTheSameSongBothSucceedAndLeaveOneTrack,Equal concurrent adds are serialized by the catalog write lock.,10
+junit,core/service/integration/concurrency/TrackConcurrencyIntegrationTest.java,TrackConcurrencyIntegrationTest,songAddedDuringAlbumDeletionLeavesNoActiveTrack,"Album deletion always succeeds, and a deleted album never keeps an active track.",10
+junit,core/service/integration/concurrency/TrackConcurrencyIntegrationTest.java,TrackConcurrencyIntegrationTest,songAddedDuringSongDeletionLeavesNoActiveTrack,A deleted song never keeps an active track.,10
+junit,core/service/integration/concurrency/TrackConcurrencyIntegrationTest.java,TrackConcurrencyIntegrationTest,songDeletionDoesNotDeadlockWithChangesOfItsTracks,Song deletion and track changes wait for each other without a deadlock.,9
+junit,core/service/integration/concurrency/TrackConcurrencyIntegrationTest.java,TrackConcurrencyIntegrationTest,catalogLockRequiresATransaction,"The catalog lock fails outside of a transaction, where it would be released immediately.",9
 junit,io/assets/LocalAssetGatewayTest.java,Drafts,newDraftReplacesThePreviousOne,Only the latest draft MP3 is kept.,9
 junit,io/assets/LocalAssetGatewayTest.java,Drafts,findsCurrentDraftUntilItIsRemoved,"The current draft is found after it is saved, and none is found before that or after removal.",9
 junit,io/assets/LocalAssetGatewayTest.java,Drafts,currentDraftIgnoresUnexpectedFiles,Other MP3 files in the draft folder are neither returned nor cause a failure.,8

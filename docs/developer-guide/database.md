@@ -230,7 +230,7 @@ Columns:
 - `name (varchar, required)`
 - `snippet_duration (double, required)` — seconds
 - `answer_duration (double, required)` — seconds
-- `changed_at (timestamp, optional)` — when the song was created, edited or deleted last. Null if unknown
+- `changed_at (timestamp, optional)` — last time a song changed its properties or tracks. Null if unknown
 - `deleted (boolean, required)` — deleted flag, false by default
 
 ### `track`
@@ -245,10 +245,16 @@ Columns:
 - `custom_answer (varchar, optional)` — optional per-track question override. If null the question is 'SONG_AUTHORS - SONG_NAME'
 - `deleted (boolean, required)` — deleted flag, false by default
 
-Deleting a song only sets `deleted` on the song and its tracks. The rows stay, because `schedule`
+Deleting a song or an album only sets `deleted` on it and its tracks. The rows stay, because `schedule`
 references them, but new categories no longer pick those tracks.
 
 An album contains a song at most once, so there is only one row per album and song, deleted or not.
+Adding a removed song again restores its row. Every track change also updates `changed_at` of its album
+and song.
+
+Changes of songs, albums and tracks run one at a time. Each of them first acquires the same PostgreSQL
+advisory lock through `SongRepository.lockCatalog()` and holds it until its transaction ends. Reads and gameplay
+do not use this lock.
 
 Indexes:
 

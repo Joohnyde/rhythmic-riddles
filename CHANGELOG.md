@@ -17,9 +17,12 @@ published release version from the development source version.
 - Added `GET /api/v1/song-editor/drafts/current` to continue editing the current draft after a page refresh or application restart.
 - Added song search across music providers, with results cached for 15 minutes. Real provider integrations will follow separately.
 - Added request cancellation through `DELETE /api/v1/requests/{requestId}` for song search and draft creation.
-- Added `/api/v1/songs/{songId}` for viewing a song with its albums, editing its authors and title, and deleting it. Deleted songs are no longer picked for new categories, while games that already scheduled them still play them.
+- Added `/api/v1/songs/{songId}` for viewing a song with the first page of its albums, editing its authors and title, and deleting it. Deleted songs are no longer picked for new categories, while games that already scheduled them still play them.
 - Added `changed_at` and `deleted` columns for songs and albums, and `deleted` for tracks. Existing databases need `db_01_create_schema.sql` to be run again.
 - An album can no longer contain the same song twice. Running `db_01_create_schema.sql` again merges existing duplicates. Songs that games already scheduled stay playable, but an album that contained a song twice has one song less afterwards.
+- Added `/api/v1/albums` for creating, viewing, editing and deleting albums. Songs of a deleted album still play in games that already scheduled them.
+- Added `GET /api/v1/albums` and `GET /api/v1/songs`, which return pages of a searchable list. Album details contain the first page of the songs in the album. Albums can be filtered by a song they do or do not contain, and songs by album.
+- Added `PATCH /api/v1/tracks` for adding songs to albums, changing their custom answers and removing them in one request.
 
 ## [0.3.0] - UI Overhaul Release - 2026-12-25
 

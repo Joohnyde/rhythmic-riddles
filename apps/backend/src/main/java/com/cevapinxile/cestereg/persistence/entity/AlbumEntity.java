@@ -4,6 +4,7 @@
  */
 package com.cevapinxile.cestereg.persistence.entity;
 
+import com.cevapinxile.cestereg.api.prep.dto.request.SaveAlbumRequest;
 import com.cevapinxile.cestereg.e2e.E2eGameFixtureRequest;
 import jakarta.persistence.Basic;
 import jakarta.persistence.CascadeType;
@@ -36,7 +37,46 @@ import java.util.UUID;
       query = "SELECT a FROM AlbumEntity a WHERE a.name = :name"),
   @NamedQuery(
       name = "AlbumEntity.findByCustomQuestion",
-      query = "SELECT a FROM AlbumEntity a WHERE a.customQuestion = :customQuestion")
+      query = "SELECT a FROM AlbumEntity a WHERE a.customQuestion = :customQuestion"),
+  @NamedQuery(
+      name = "AlbumEntity.findActive",
+      query = "SELECT a FROM AlbumEntity a WHERE a.id = :id AND a.deleted = false"),
+  @NamedQuery(
+      name = "AlbumEntity.findAllActive",
+      query = "SELECT a FROM AlbumEntity a WHERE a.id IN :ids AND a.deleted = false"),
+  @NamedQuery(
+      name = "AlbumEntity.findPage",
+      query =
+          """
+          SELECT NEW com.cevapinxile.cestereg.api.prep.dto.response.AlbumPreview(
+              a.id,
+              a.name,
+              a.customQuestion,
+              (SELECT COUNT(c)
+               FROM   TrackEntity c
+               WHERE  c.albumId = a
+                 AND c.deleted = false
+                 AND c.songId.deleted = false),
+              t.id,
+              t.customAnswer)
+          FROM   AlbumEntity a
+          LEFT JOIN a.trackList t
+            ON t.songId.id = :withSong
+            AND t.deleted = false
+            AND t.songId.deleted = false
+          WHERE  a.deleted = false
+            AND LOCATE(LOWER(:search), LOWER(a.name)) > 0
+            AND (:withSong IS NULL OR t.id IS NOT NULL)
+            AND NOT EXISTS (
+              SELECT 1
+              FROM   TrackEntity e
+              WHERE  e.albumId = a
+                AND e.songId.id = :withoutSong
+                AND e.deleted = false
+                AND e.songId.deleted = false)
+          ORDER  BY LOWER(a.name) ASC,
+                    a.id ASC
+          """)
 })
 public class AlbumEntity implements Serializable {
 
@@ -80,6 +120,13 @@ public class AlbumEntity implements Serializable {
   public AlbumEntity(UUID id, String name) {
     this.id = id;
     this.name = name;
+  }
+
+  public AlbumEntity(UUID id, SaveAlbumRequest request) {
+    this.id = id;
+    this.name = request.name();
+    this.customQuestion = request.customQuestion();
+    this.changedAt = LocalDateTime.now();
   }
 
   public AlbumEntity(E2eGameFixtureRequest.Album albumFixture) {

@@ -71,6 +71,8 @@ Rules used across the project:
     - `/interrupts`
     - `/drafts`
     - `/songs`
+    - `/albums`
+    - `/tracks`
 
 - Nested ownership:
     - `/games/{roomCode}/teams`
@@ -197,9 +199,16 @@ Transactional WebSocket side effects are registered after the database work and 
 | Song editor  | POST   | [`/api/v1/song-editor/drafts/{draftId}/commit`](#song-editor)                                                 | Save a draft as a song                                |
 | Song editor  | DELETE | [`/api/v1/song-editor/drafts/{draftId}`](#song-editor)                                                        | Discard a draft                                       |
 | Song editor  | DELETE | [`/api/v1/requests/{requestId}`](#cancellation)                                                               | Cancel a search or draft creation                     |
+| Songs        | GET    | [`/api/v1/songs`](#songs)                                                                                     | List songs                                            |
 | Songs        | GET    | [`/api/v1/songs/{songId}`](#songs)                                                                            | Get song details                                      |
 | Songs        | PATCH  | [`/api/v1/songs/{songId}`](#songs)                                                                            | Update song authors and title                         |
 | Songs        | DELETE | [`/api/v1/songs/{songId}`](#songs)                                                                            | Delete a song                                         |
+| Albums       | GET    | [`/api/v1/albums`](#albums)                                                                                   | List albums                                           |
+| Albums       | GET    | [`/api/v1/albums/{albumId}`](#albums)                                                                         | Get album details                                     |
+| Albums       | POST   | [`/api/v1/albums`](#albums)                                                                                   | Create an album                                       |
+| Albums       | PATCH  | [`/api/v1/albums/{albumId}`](#albums)                                                                         | Update album name and custom question                 |
+| Albums       | DELETE | [`/api/v1/albums/{albumId}`](#albums)                                                                         | Delete an album                                       |
+| Tracks       | PATCH  | [`/api/v1/tracks`](#tracks)                                                                                   | Add, update and remove songs in albums                |
 | Assets       | GET    | [`/assets/v1/audio/snippets/{songId}`](#get-assetsv1audiosnippetssongid)                                      | Snippet MP3                                           |
 | Assets       | GET    | [`/assets/v1/audio/answers/{songId}`](#get-assetsv1audioanswerssongid)                                        | Answer MP3                                            |
 | Assets       | GET    | [`/assets/v1/image/albums/{albumId}`](#get-assetsv1imagealbumsalbumid)                                        | Album image                                           |
@@ -917,9 +926,41 @@ Base path: `/api/v1/songs`. New songs are created through the [song editor](#son
 
 | Method | Path        | Purpose                                         | Success |
 | ------ | ----------- | ----------------------------------------------- | ------- |
-| GET    | `/{songId}` | Get the metadata and the albums containing it   | 200     |
+| GET    | `/`         | List songs                                      | 200     |
+| GET    | `/{songId}` | Get the metadata and the first page of albums   | 200     |
 | PATCH  | `/{songId}` | Replace `authors` and `title`, both required    | 204     |
 | DELETE | `/{songId}` | Delete the song and remove it from its albums   | 204     |
+
+`GET /api/v1/songs` returns one page of songs, sorted by title. All parameters are optional:
+
+| Parameter    | Meaning                                                                  |
+| ------------ | ------------------------------------------------------------------------ |
+| `search`     | Part of the authors or title, ignoring case                              |
+| `inAlbum`    | Only songs in this album. Adds `trackId` and, if given, `customAnswer`   |
+| `notInAlbum` | Only songs that are not in this album                                    |
+| `page`       | Page number, from 0 (default)                                            |
+| `size`       | Page size, from 1 to 100, 20 by default                                  |
+
+```json
+{
+  "items": [
+    {
+      "id": "746d47f0-1f98-4ac5-8f02-7fe420bc1f5a",
+      "authors": "Artist",
+      "title": "Song",
+      "trackId": "0b0a4f0e-7f0e-4c39-9a54-3a8f5c1f6c1d",
+      "customAnswer": "Answer"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "total": 1
+}
+```
+
+`total` counts the results on all pages. Null fields are omitted from song previews. An unknown album ID
+is not an error: it matches nothing, or excludes nothing. `trackId` identifies the song in the album
+when [changing tracks](#tracks).
 
 Details response:
 
@@ -928,10 +969,26 @@ Details response:
   "id": "746d47f0-1f98-4ac5-8f02-7fe420bc1f5a",
   "authors": "Artist",
   "title": "Song",
-  "albums": [{ "id": "edf940fb-250d-4f5a-ad61-f1d4f254a435", "name": "Album" }],
-  "changedAt": "2026-12-28T15:29:04"
+  "changedAt": "2026-12-28T15:29:04",
+  "albums": {
+    "items": [
+      {
+        "id": "edf940fb-250d-4f5a-ad61-f1d4f254a435",
+        "name": "Album",
+        "songCount": 1,
+        "trackId": "0b0a4f0e-7f0e-4c39-9a54-3a8f5c1f6c1d",
+        "customAnswer": "Answer"
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "total": 1
+  }
 }
 ```
+
+`albums` is the first page of [`GET /api/v1/albums?withSong=`](#albums), which also returns the other
+pages.
 
 `changedAt` is server time without a time zone. It is null for songs created before it was tracked.
 
@@ -942,5 +999,108 @@ still play them. New categories no longer pick them.
 | -----: | ---- | ------------------------------------------ |
 |    400 | E000 | `authors` or `title` is missing or blank   |
 |    404 | E001 | The song does not exist or was deleted     |
+|    422 | E002 | `page` or `size` is out of range           |
 
-A malformed ID in the path returns the default Spring 400 body, without a code.
+A malformed ID, page or size returns the default Spring 400 body, without a code.
+
+---
+
+## Albums
+
+Base path: `/api/v1/albums`. Their songs are changed through [tracks](#tracks).
+
+| Method | Path         | Purpose                                                      | Success |
+| ------ | ------------ | ------------------------------------------------------------ | ------- |
+| GET    | `/`          | List albums                                                  | 200     |
+| GET    | `/{albumId}` | Get the metadata and the first page of songs                 | 200     |
+| POST   | `/`          | Create an album. Returns its ID as a JSON string             | 201     |
+| PATCH  | `/{albumId}` | Replace the name and custom question                         | 204     |
+| DELETE | `/{albumId}` | Delete the album and remove its songs from it                | 204     |
+
+`GET /api/v1/albums` returns one page of albums, sorted by name. It works like the
+[song list](#songs), with `withSong` and `withoutSong` instead of the album filters. `search` matches
+the album name. Items have `id`, `name`, `songCount` (the number of songs in the album), and
+`customQuestion` if one is set. With `withSong` they also have the `trackId` and, if given, the
+`customAnswer` of that song. Null fields are omitted from album previews.
+
+Details response:
+
+```json
+{
+  "id": "edf940fb-250d-4f5a-ad61-f1d4f254a435",
+  "name": "Album",
+  "customQuestion": null,
+  "changedAt": "2026-12-29T18:30:00",
+  "songs": {
+    "items": [
+      {
+        "id": "746d47f0-1f98-4ac5-8f02-7fe420bc1f5a",
+        "authors": "Artist",
+        "title": "Song",
+        "trackId": "0b0a4f0e-7f0e-4c39-9a54-3a8f5c1f6c1d",
+        "customAnswer": "Answer"
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "total": 1
+  }
+}
+```
+
+`songs` is the first page of [`GET /api/v1/songs?inAlbum=`](#songs), which also returns the other pages.
+`changedAt` is null for albums created before it was tracked.
+
+POST and PATCH take the same body. Only `name` is required:
+
+```json
+{ "name": "Album", "customQuestion": "Who sings this?", "removeCustomAnswers": false }
+```
+
+A missing or blank `customQuestion` means that the default question is used. Changing the question keeps
+the custom answers, unless `removeCustomAnswers` is true and the album has no custom question afterwards.
+
+Deleted albums are kept in the database, so games that already scheduled their songs still play them.
+
+| Status | Code | When                                       |
+| -----: | ---- | ------------------------------------------ |
+|    400 | E000 | `name` is missing or blank                 |
+|    404 | E001 | The album does not exist or was deleted    |
+|    422 | E002 | `page` or `size` is out of range           |
+
+A malformed ID, page or size returns the default Spring 400 body, without a code.
+
+---
+
+## Tracks
+
+A track is a song in an album. `PATCH /api/v1/tracks` applies a list of changes and returns 204. Either all
+of them are applied or none:
+
+```json
+[
+  { "action": "ADD", "albumId": "...", "songId": "...", "customAnswer": "Answer" },
+  { "action": "UPDATE", "trackId": "...", "customAnswer": null },
+  { "action": "REMOVE", "trackId": "..." }
+]
+```
+
+The [song](#songs) and [album](#albums) lists return the `trackId` of songs that are in an album.
+
+| Action   | Song is in the album        | Song was removed or never added            |
+| -------- | --------------------------- | ------------------------------------------ |
+| `ADD`    | Does nothing                | Adds it with the given `customAnswer`      |
+| `UPDATE` | Replaces the custom answer  | E001                                       |
+| `REMOVE` | Removes it                  | Does nothing, or E001 for an unknown track |
+
+A missing or blank `customAnswer` means that the authors and title are shown. Adding a removed song again
+does not bring back its old custom answer. Every change that has an effect updates `changedAt` of the
+album and the song.
+
+| Status | Code | When                                                                                 |
+| -----: | ---- | ------------------------------------------------------------------------------------ |
+|    400 | E000 | The list is empty, or an action or an ID it needs is missing                         |
+|    404 | E001 | An album, song or track does not exist, or an album, song or updated track was deleted |
+|    422 | E002 | The same song is changed more than once in one album, by track ID or album and song ID |
+
+An unknown action or a malformed ID returns the default Spring 400 body, without a code.

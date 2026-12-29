@@ -5,18 +5,22 @@
 package com.cevapinxile.cestereg.api.prep.dto.response;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * Song metadata and the albums that contain it.
+ * Song metadata and the first page of its albums.
  *
  * @param id song ID
  * @param authors song authors
  * @param title song title
- * @param albums albums that contain the song
  * @param changedAt last change in server time, null for songs created before it was tracked
+ * @param albums first page of the albums that contain the song, with its track IDs and custom
+ *     answers
  * @author denijal
  */
 public record SongDetailsResponse(
-    UUID id, String authors, String title, List<AlbumPreview> albums, LocalDateTime changedAt) {}
+    UUID id,
+    String authors,
+    String title,
+    LocalDateTime changedAt,
+    PageResponse<AlbumPreview> albums) {}

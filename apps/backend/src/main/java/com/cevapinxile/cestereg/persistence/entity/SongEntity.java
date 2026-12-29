@@ -46,7 +46,38 @@ import org.hibernate.annotations.DynamicUpdate;
       query = "SELECT s FROM SongEntity s WHERE s.snippetDuration = :snippetDuration"),
   @NamedQuery(
       name = "SongEntity.findByAnswerDuration",
-      query = "SELECT s FROM SongEntity s WHERE s.answerDuration = :answerDuration")
+      query = "SELECT s FROM SongEntity s WHERE s.answerDuration = :answerDuration"),
+  @NamedQuery(
+      name = "SongEntity.findActive",
+      query = "SELECT s FROM SongEntity s WHERE s.id = :id AND s.deleted = false"),
+  @NamedQuery(
+      name = "SongEntity.findAllActive",
+      query = "SELECT s FROM SongEntity s WHERE s.id IN :ids AND s.deleted = false"),
+  @NamedQuery(
+      name = "SongEntity.findPage",
+      query =
+          """
+          SELECT NEW com.cevapinxile.cestereg.api.prep.dto.response.SongPreview(
+              s.id, s.authors, s.name, t.id, t.customAnswer)
+          FROM   SongEntity s
+          LEFT JOIN s.trackList t
+            ON t.albumId.id = :inAlbum
+            AND t.deleted = false
+            AND t.albumId.deleted = false
+          WHERE  s.deleted = false
+            AND (LOCATE(LOWER(:search), LOWER(s.authors)) > 0
+              OR LOCATE(LOWER(:search), LOWER(s.name)) > 0)
+            AND (:inAlbum IS NULL OR t.id IS NOT NULL)
+            AND NOT EXISTS (
+              SELECT 1
+              FROM   TrackEntity e
+              WHERE  e.songId = s
+                AND e.albumId.id = :notInAlbum
+                AND e.deleted = false
+                AND e.albumId.deleted = false)
+          ORDER  BY LOWER(s.name) ASC,
+                    s.id ASC
+          """)
 })
 public class SongEntity implements Serializable {
 

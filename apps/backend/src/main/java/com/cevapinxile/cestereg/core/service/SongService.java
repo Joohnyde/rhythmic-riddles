@@ -5,7 +5,9 @@
 package com.cevapinxile.cestereg.core.service;
 
 import com.cevapinxile.cestereg.api.prep.dto.request.UpdateSongRequest;
+import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.prep.dto.response.SongDetailsResponse;
+import com.cevapinxile.cestereg.api.prep.dto.response.SongPreview;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.persistence.entity.SongEntity;
 import java.util.UUID;
@@ -20,6 +22,20 @@ public interface SongService {
   byte[] playSnippet(UUID songId) throws DerivedException;
 
   byte[] playAnswer(UUID songId) throws DerivedException;
+
+  /**
+   * Lists songs by title. Unknown album IDs match nothing, or exclude nothing.
+   *
+   * @param search part of the authors or title, empty for all
+   * @param inAlbum only songs in this album, null for all
+   * @param notInAlbum only songs that are not in this album, null for all
+   * @param page page number, starting at 0
+   * @param size page size, from 1 to 100
+   * @return matching songs, with their track ID and custom answer in inAlbum
+   * @throws DerivedException if the page or size is out of range
+   */
+  PageResponse<SongPreview> getSongs(
+      String search, UUID inAlbum, UUID notInAlbum, int page, int size) throws DerivedException;
 
   SongDetailsResponse getSongDetails(UUID songId) throws DerivedException;
 
