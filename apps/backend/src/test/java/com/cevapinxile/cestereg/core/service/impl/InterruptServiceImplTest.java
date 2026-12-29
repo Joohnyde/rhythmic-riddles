@@ -39,7 +39,10 @@ import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.InterruptRepository;
 import com.cevapinxile.cestereg.persistence.repository.PlaybackDelayRepository;
 import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -52,6 +55,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class InterruptServiceImplTest {
 
@@ -70,7 +74,9 @@ public class InterruptServiceImplTest {
 
     @Test
     void calculateSeekSubtractsOuterInterruptDurations() {
-      final LocalDateTime start = LocalDateTime.now().minusSeconds(20);
+      final Clock clock = Clock.fixed(Instant.parse("2026-01-01T12:00:20Z"), ZoneOffset.UTC);
+      ReflectionTestUtils.setField(interruptService, "clock", clock);
+      final LocalDateTime start = LocalDateTime.now(clock).minusSeconds(20);
       final UUID scheduleId = UUID.randomUUID();
       when(interruptRepository.findInterrupts(start, scheduleId))
           .thenReturn(
@@ -79,11 +85,7 @@ public class InterruptServiceImplTest {
                       new InterruptFrame(start.plusSeconds(5), start.plusSeconds(10)),
                       new InterruptFrame(start.plusSeconds(18), start.plusSeconds(20)))));
 
-      // Allow 1ms tolerance because calculateSeek() uses LocalDateTime.now(),
-      // which may advance slightly between creating `start` and executing the method.
-      final double TOLERANCE = 0.001;
-      final double seek = interruptService.calculateSeek(start, scheduleId);
-      assertTrue(13.0 + TOLERANCE >= seek);
+      assertEquals(13.0, interruptService.calculateSeek(start, scheduleId));
     }
 
     @Test
