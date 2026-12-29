@@ -288,7 +288,7 @@ async function answerCorrectAndNext(
 
   const nextSong = lastFrameOfType(session.tv.frames, 'song_next')?.json;
   expect(typeof nextSong?.songId).toBe('string');
-  // Fixture tracks share E2E_SONG; scheduleId identifies the next round.
+  // Fixture albums share the same songs; scheduleId identifies the next round.
   expect(nextSong?.scheduleId).not.toBe(previousScheduleId);
   const album = nextSong?.album as { name: string };
   for (const page of [session.admin, session.tv.page]) {

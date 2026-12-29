@@ -4,11 +4,17 @@
  */
 package com.cevapinxile.cestereg.persistence.repository;
 
+import com.cevapinxile.cestereg.persistence.entity.AlbumEntity;
+import com.cevapinxile.cestereg.persistence.entity.SongEntity;
 import com.cevapinxile.cestereg.persistence.entity.TrackEntity;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  * @author denijal
  */
-public interface TrackRepository extends JpaRepository<TrackEntity, UUID> {}
+public interface TrackRepository extends JpaRepository<TrackEntity, UUID> {
+
+  Optional<TrackEntity> findByAlbumAndSong(AlbumEntity album, SongEntity song);
+}

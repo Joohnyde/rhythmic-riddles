@@ -133,4 +133,16 @@ pg_dump \
   -d "$DB_NAME" \
   -v ON_ERROR_STOP=1
 
+# Fixture timings assume that every song lasts as long as the first fixture song
+psql \
+  -h "$DB_HOST" \
+  -p "$DB_PORT" \
+  -U "$DB_USER" \
+  -d "$DB_NAME" \
+  -v ON_ERROR_STOP=1 \
+  -c "UPDATE ${TARGET_SCHEMA}.song s
+      SET snippet_duration = f.snippet_duration, answer_duration = f.answer_duration
+      FROM ${TARGET_SCHEMA}.song f
+      WHERE f.id = 'c041398e-8e63-40ed-8f17-d7f1ca8ca405';"
+
 echo "E2E schema ready."

@@ -143,6 +143,13 @@ public class E2eGameFixtureValidator {
       violations.add(cp + ".album.tracks must not be empty");
       return;
     }
+    if (album.tracks().size() > E2eGameFixtureRequest.Album.MAX_TRACKS) {
+      violations.add(
+          cp
+              + ".album.tracks must contain at most "
+              + E2eGameFixtureRequest.Album.MAX_TRACKS
+              + " tracks");
+    }
 
     final List<E2eGameFixtureRequest.Schedule> schedules = schedules(album);
 

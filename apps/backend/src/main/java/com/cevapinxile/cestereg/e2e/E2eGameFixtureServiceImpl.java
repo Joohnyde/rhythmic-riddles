@@ -16,6 +16,7 @@ import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
 import com.cevapinxile.cestereg.persistence.repository.TeamRepository;
 import com.cevapinxile.cestereg.persistence.repository.TrackRepository;
 import jakarta.transaction.Transactional;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -71,27 +72,25 @@ public class E2eGameFixtureServiceImpl implements E2eGameFixtureService {
           final AlbumEntity newAlbum = albumRepository.saveAndFlush(newCategory.getAlbumId());
           categoryRepository.saveAndFlush(newCategory);
 
-          category
-              .album()
-              .tracks()
-              .forEach(track -> {
-                final TrackEntity newTrack =
-                    trackRepository.saveAndFlush(new TrackEntity(track, newAlbum));
-                final E2eGameFixtureRequest.Schedule schedule = track.schedule();
-                if (schedule != null) {
-                  final ScheduleEntity newSchedule =
-                      scheduleRepository.saveAndFlush(
-                          new ScheduleEntity(schedule, newCategory, newTrack));
-                  if (schedule.interrupts() != null) {
-                    interruptRepository.saveAllAndFlush(
-                        schedule.interrupts().stream()
-                            .map(interrupt ->
-                                new InterruptEntity(
-                                    interrupt, newSchedule, persistedTeams.get(interrupt.teamId())))
-                            .toList());
-                  }
-                }
-              });
+          final List<E2eGameFixtureRequest.Track> tracks = category.album().tracks();
+          for (int position = 0; position < tracks.size(); position++) {
+            final E2eGameFixtureRequest.Track track = tracks.get(position);
+            final TrackEntity newTrack = saveTrack(track, newAlbum, position);
+            final E2eGameFixtureRequest.Schedule schedule = track.schedule();
+            if (schedule != null) {
+              final ScheduleEntity newSchedule =
+                  scheduleRepository.saveAndFlush(
+                      new ScheduleEntity(schedule, newCategory, newTrack));
+              if (schedule.interrupts() != null) {
+                interruptRepository.saveAllAndFlush(
+                    schedule.interrupts().stream()
+                        .map(interrupt ->
+                            new InterruptEntity(
+                                interrupt, newSchedule, persistedTeams.get(interrupt.teamId())))
+                        .toList());
+              }
+            }
+          }
         });
   }
 
@@ -129,10 +128,20 @@ public class E2eGameFixtureServiceImpl implements E2eGameFixtureService {
       final CategoryEntity newCategory = new CategoryEntity(category, game);
       final AlbumEntity newAlbum = albumRepository.saveAndFlush(newCategory.getAlbumId());
       categoryRepository.saveAndFlush(newCategory);
-      trackRepository.saveAllAndFlush(
-          category.album().tracks().stream()
-              .map(track -> new TrackEntity(track, newAlbum))
-              .toList());
+      final List<E2eGameFixtureRequest.Track> tracks = category.album().tracks();
+      for (int position = 0; position < tracks.size(); position++) {
+        saveTrack(tracks.get(position), newAlbum, position);
+      }
     }
+  }
+
+  // Product fixtures reuse fixed album IDs, so the album may already contain the song
+  private TrackEntity saveTrack(
+      final E2eGameFixtureRequest.Track track, final AlbumEntity album, final int position) {
+    final TrackEntity newTrack = new TrackEntity(track, album, position);
+    trackRepository
+        .findByAlbumAndSong(album, newTrack.getSongId())
+        .ifPresent(existing -> newTrack.setId(existing.getId()));
+    return trackRepository.saveAndFlush(newTrack);
   }
 }

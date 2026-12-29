@@ -53,6 +53,15 @@ marker, apply `db_04` manually before starting a backend expecting the new colum
 `db_01` adds these columns to fresh and existing databases. If an existing packaged database has the
 run-once initialization marker, apply `db_01` manually before starting a backend that expects them.
 
+## Unique tracks
+
+An album contains a song at most once, enforced by `uq_track_album_song` in `db_01`. Older databases
+can contain duplicates, so `db_01` first keeps one track per album and song, preferably one that is
+not deleted and has a custom answer, and moves the schedules of the others to it. If the duplicates
+had different custom answers, only the answer of the kept track survives, so past games that played
+another one show that answer too. An `e2e` schema
+created before this needs a clean run (`-De2e.clean=true`) after `db_01` was applied.
+
 ## Playback-delay column compatibility
 
 The current pre-release schema stores playback-delay timestamps only, without the

@@ -84,8 +84,8 @@ INSERT INTO public.track (id, album_id, song_id, custom_answer) VALUES
   ('02ae2162-6180-4ede-80d5-79b536073524', '6214ed07-03df-41c7-a1fa-b1a9b9e9bd01', '51ebda2d-056e-407c-8a71-352a88fa0136', NULL),
   ('1d0131ca-1417-4b60-b524-51b25652e997', '11f109d1-e4ac-4dd8-99fe-108035273677', '51ebda2d-056e-407c-8a71-352a88fa0136', NULL),
   ('8168ba9e-68c6-4e98-aa47-7d28e72b33ab', '3c8ed2c0-df3d-4639-b6a6-81550e473cca', '51ebda2d-056e-407c-8a71-352a88fa0136', NULL),
-  ('a6aa901c-2cad-4571-81ff-398ee935b10a', '11f109d1-e4ac-4dd8-99fe-108035273677', '51ebda2d-056e-407c-8a71-352a88fa0136', NULL)
-ON CONFLICT (id) DO NOTHING;
+  ('a6aa901c-2cad-4571-81ff-398ee935b10a', '11f109d1-e4ac-4dd8-99fe-108035273677', '5a5096a5-14ed-4b46-ae6f-75ce8ed8df70', NULL)
+ON CONFLICT DO NOTHING;
 
 -- ------------------------------------------------------------
 -- schedule, interrupt (empty in dump) - nothing to seed

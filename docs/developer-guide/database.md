@@ -248,6 +248,13 @@ Columns:
 Deleting a song only sets `deleted` on the song and its tracks. The rows stay, because `schedule`
 references them, but new categories no longer pick those tracks.
 
+An album contains a song at most once, so there is only one row per album and song, deleted or not.
+
+Indexes:
+
+- `uq_track_album_song (album_id, song_id)`, unique
+- `idx_track_song (song_id)`
+
 ### `game`
 
 **Purpose:** A game session.
@@ -390,6 +397,7 @@ Recommended pattern:
 **Purpose:**
 
 - creates tables
+- merges duplicate tracks of older databases
 - adds PK/FK constraints
 - adds indexes
 
@@ -438,7 +446,7 @@ Recommended pattern:
 
 **How idempotency works:**
 
-- Uses `ON CONFLICT (id) DO NOTHING` for every insert block.
+- Uses `ON CONFLICT (id) DO NOTHING` for every insert block except tracks, which use `ON CONFLICT DO NOTHING` because an album may already contain the song under another ID.
 
 **Important ordering:**  
 To avoid inserting a child before its parent (FK violations), this script inserts in dependency order:
