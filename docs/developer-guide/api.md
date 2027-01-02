@@ -187,6 +187,7 @@ Transactional WebSocket side effects are registered after the database work and 
 | Games        | PATCH  | [`/api/v1/games/{roomCode}`](#games)                                                                          | Update game parameters                                |
 | Games        | DELETE | [`/api/v1/games/{roomCode}`](#games)                                                                          | Delete an upcoming game                               |
 | Games        | POST   | [`/api/v1/games/{roomCode}/start`](#games)                                                                    | Start a game and open its lobby                       |
+| Games        | POST   | [`/api/v1/games/{roomCode}/finish`](#games)                                                                   | End an ongoing game early                             |
 | Games        | PUT    | [`/api/v1/games/{roomCode}/stage`](#put-apiv1gamesroomcodestage)                                              | Change game stage                                     |
 | Teams        | POST   | [`/api/v1/games/{roomCode}/teams`](#post-apiv1gamesroomcodeteams)                                             | Create a team                                         |
 | Teams        | DELETE | [`/api/v1/games/{roomCode}/teams/{teamId}`](#delete-apiv1gamesroomcodeteamsteamid)                            | Kick a team                                           |
@@ -945,6 +946,7 @@ Base path: `/api/v1/games`. Games are created through [`POST /api/v1/games`](#po
 | PATCH  | `/{roomCode}`                         | Change `maxSongs` and `maxAlbums`, both optional     | 204     |
 | DELETE | `/{roomCode}`                         | Delete the game. Its albums are kept                 | 204     |
 | POST   | `/{roomCode}/start`                   | Start the game and open its lobby                    | 204     |
+| POST   | `/{roomCode}/finish`                  | End the ongoing game early                           | 204     |
 | POST   | `/{roomCode}/categories`              | Add an album (`albumId`). Returns the category ID    | 201     |
 | DELETE | `/{roomCode}/categories/{categoryId}` | Remove an album                                      | 204     |
 
@@ -956,7 +958,8 @@ The `stage` of a game also tells its lifecycle state:
 | Ongoing  | 0 to 2   | Set         | No                                  |
 | Finished | 3        | Set         | No                                  |
 
-Only one game can be ongoing at a time. It finishes when it reaches stage 3.
+Only one game can be ongoing at a time. It finishes when it reaches stage 3,
+after its last album or through `/finish`, for which Admin and TV do not have to be connected.
 
 `GET /api/v1/games` returns one page of finished games, the most recently started first, or of upcoming
 games, the newest first. The ongoing game is not listed. All parameters are optional:
@@ -1027,7 +1030,7 @@ does not consider whether another game is ongoing.
 | -----: | ---- | -------------------------------------------------------------------------------------- |
 |    400 | E000 | An album ID is missing                                                                 |
 |    404 | E001 | The game, album or category does not exist, or the album was deleted                   |
-|    409 | E003 | The game was already started, or another game is ongoing                               |
+|    409 | E003 | The game was already started, another game is ongoing, or the game to finish is not   |
 |    422 | E002 | A parameter is not positive, `page` or `size` is out of range, an album is repeated, the category belongs to another game, or the game cannot start |
 |    423 | E010 | Another request is already changing the game                                           |
 

@@ -32,7 +32,8 @@ A game that was not started has stage `-1`. It has no snapshot, and clients cann
 `GameServiceImpl.startGame(roomCode)` moves a prepared game from stage `-1` to `0` and sets its start date. It
 requires that no other game is ongoing (stage 0 to 2), and that the game has enough albums with enough songs.
 Starts run one at a time, and the database also allows only one ongoing game. Reaching stage `3` sets the end
-of the game and lets the next one start.
+of the game and lets the next one start. `GameServiceImpl.finishGame(roomCode)` moves an ongoing game there from
+any stage, also without connected clients, so that an abandoned game does not block the next one.
 
 ## Stage 0: Lobby (`stage = "lobby"`)
 
@@ -316,6 +317,7 @@ The game row is the synchronization point for mutations inside one room. A lock 
 | ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Create game               | None                         | The room does not exist yet. The database rejects a room code that was taken meanwhile.                       |
 | Start game                | `tryLockGame`, catalog lock  | Lets only one game start at a time and keeps its albums unchanged while they are checked.                     |
+| Finish game early         | `tryLockGame` (`NOWAIT`)     | Prevents finishing a game while another request is changing it.                                               |
 | Update / delete game      | `tryLockGame` (`NOWAIT`)     | Prevents changes of a game that is concurrently started.                                                      |
 | Add album                 | `tryLockGame`, catalog lock  | Like update. Also prevents adding an album that is concurrently deleted.                                      |
 | Remove album              | `tryLockGame` (`NOWAIT`)     | Prevents changes of a game that is concurrently started.                                                      |

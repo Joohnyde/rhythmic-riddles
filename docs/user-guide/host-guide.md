@@ -30,7 +30,7 @@ No Docker, database setup, or manual server startup is required.
 2. Enter its **room code** in the Admin view.
 3. Open the TV view and enter the same room code.
 
-Only one game can be ongoing at a time.
+Only one game can be ongoing at a time. An abandoned game can be ended through the API.
 
 Both views synchronize automatically.
 

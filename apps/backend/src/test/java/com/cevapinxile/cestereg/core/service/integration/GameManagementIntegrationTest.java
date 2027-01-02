@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.cevapinxile.cestereg.api.quiz.dto.request.AlbumIdRequest;
@@ -283,6 +286,27 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
   }
 
   @Test
+  void ongoingGameCanBeFinishedEarly() throws Exception {
+    when(presenceGateway.areBothPresent(anyString())).thenReturn(false);
+    final UUID albumId = album("Album", 1);
+    upcomingGame("SCND", albumId);
+
+    assertThrows(WrongGameStateException.class, () -> gameService.finishGame("SCND"));
+    for (final int stage : List.of(0, 1, 2)) {
+      final String roomCode = "STG" + stage;
+      fixture.game(roomCode, stage, 1, 1);
+
+      gameService.finishGame(roomCode);
+
+      assertEquals(3, gameService.getGameDetails(roomCode).stage());
+      assertNotNull(gameService.getGameDetails(roomCode).finishedAt());
+      assertThrows(WrongGameStateException.class, () -> gameService.finishGame(roomCode));
+      verify(broadcastGateway).broadcast(eq(roomCode), contains("winner"));
+    }
+    gameService.startGame("SCND");
+  }
+
+  @Test
   void detailsInTheLobbyDoNotHideLaterTeamsFromTheScores() throws Exception {
     upcomingGame("UPCO", album("Album", 1));
     gameService.getGameDetails("UPCO");
@@ -310,6 +334,17 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
           i + 1,
           LocalDateTime.of(2026, 1, 1, 12, i),
           LocalDateTime.of(2026, 1, 1, 12, i, 30));
+    }
+    // Another game played the other songs, which must not matter
+    final UUID otherCategory =
+        fixture.category(fixture.game("OTHR", 3, 3, 2), firstAlbum, null, 1, true);
+    for (int i = 4; i < 6; i++) {
+      fixture.schedule(
+          otherCategory,
+          fixture.track(firstAlbum, songs.get(i), null),
+          i,
+          LocalDateTime.of(2025, 1, 1, 12, i),
+          LocalDateTime.of(2025, 1, 1, 12, i, 30));
     }
     // The same songs have other tracks here
     final UUID secondAlbum = fixture.album("Second");

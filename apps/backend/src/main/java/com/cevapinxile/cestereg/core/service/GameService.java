@@ -63,6 +63,14 @@ public interface GameService {
   void startGame(String roomCode) throws DerivedException;
 
   /**
+   * Ends an ongoing game before all of its albums were played, so that another one can start.
+   *
+   * @param roomCode room identifier
+   * @throws DerivedException if the game does not exist, was not started or has already finished
+   */
+  void finishGame(String roomCode) throws DerivedException;
+
+  /**
    * Builds the runtime context payload for the given room and stage.
    *
    * <p>Stage 2 is reconstruction-heavy: it derives the current song playback state from persisted

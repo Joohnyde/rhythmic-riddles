@@ -217,6 +217,17 @@ public class GameServiceImpl implements GameService {
     LOG.info("Started game {}", roomCode);
   }
 
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void finishGame(final String roomCode) throws DerivedException {
+    RoomLocks.tryLock(gameRepository, roomCode);
+    final GameEntity game = gameRepository.findByCode(roomCode, null);
+    if (game.getStage() == -1 || game.getStage() == 3) {
+      throw new WrongGameStateException("Game with code " + roomCode + " is not ongoing");
+    }
+    saveStage(game, 3, roomCode);
+  }
+
   /* Any assigned album can be picked, so all of them need enough songs. */
   private Optional<String> findStartProblem(final GameEntity game) {
     final long albumCount = categoryRepository.countAssigned(game.getId());
@@ -443,7 +454,11 @@ public class GameServiceImpl implements GameService {
   @Transactional(rollbackOn = DerivedException.class)
   public void changeStage(final int stageId, final String roomCode) throws DerivedException {
     RoomLocks.tryLock(gameRepository, roomCode);
-    final GameEntity game = isChangeStageLegal(stageId, roomCode);
+    saveStage(isChangeStageLegal(stageId, roomCode), stageId, roomCode);
+  }
+
+  private void saveStage(final GameEntity game, final int stageId, final String roomCode)
+      throws DerivedException {
     LOG.info("Changing stage of game {} from {} to {}", roomCode, game.getStage(), stageId);
     game.setStage(stageId);
     if (stageId == 3) {

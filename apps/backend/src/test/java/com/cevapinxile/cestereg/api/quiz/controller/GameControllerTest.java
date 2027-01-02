@@ -524,10 +524,12 @@ class GameControllerTest extends ControllerTestSupport {
               patch("/api/v1/games/AKKU").contentType(APPLICATION_JSON).content("{\"maxSongs\":5}"))
           .andExpect(status().isNoContent());
       mockMvc.perform(post("/api/v1/games/AKKU/start")).andExpect(status().isNoContent());
+      mockMvc.perform(post("/api/v1/games/AKKU/finish")).andExpect(status().isNoContent());
       mockMvc.perform(delete("/api/v1/games/AKKU")).andExpect(status().isNoContent());
 
       verify(gameService).updateGame("AKKU", new UpdateGameRequest(5, null));
       verify(gameService).startGame("AKKU");
+      verify(gameService).finishGame("AKKU");
       verify(gameService).deleteGame("AKKU");
     }
 

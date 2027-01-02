@@ -38,6 +38,22 @@ export async function createProductSession(
   // Game creation belongs to the future preparation application, not to the runtime Admin UI.
   // Arrange the finite game over HTTP, then test only event-time behavior through real browsers.
   const roomCode = await createRoom(request, maxSongs, maxAlbums);
+  try {
+    return await openProductSession(browser, request, roomCode, maxSongs, maxAlbums);
+  } catch (error) {
+    // Only one game can be ongoing, so a room left behind would fail all following tests.
+    await deleteGameFixture(request, roomCode);
+    throw error;
+  }
+}
+
+async function openProductSession(
+  browser: Browser,
+  request: APIRequestContext,
+  roomCode: string,
+  maxSongs: number,
+  maxAlbums: number,
+): Promise<ProductSession> {
   const catalog = await attachCatalog(request, roomCode, maxSongs, maxAlbums);
   await startRoom(request, roomCode);
 

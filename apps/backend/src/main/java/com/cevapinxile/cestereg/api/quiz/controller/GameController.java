@@ -605,4 +605,76 @@ Workflow:
       return handleApiException(LOG, ex);
     }
   }
+
+  @Operation(
+      summary = "Finish a game early",
+      description =
+"""
+Ends an ongoing game before all of its albums were played.
+
+Workflow:
+- Validates that the game is ongoing (stage 0 to 2).
+- Sets the end time and moves the game to stage 3, so that another game can start.
+- Broadcasts the final scores. Admin and TV do not have to be connected.
+""")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Game finished.", content = @Content),
+    @ApiResponse(
+        responseCode = "404",
+        description = "The game does not exist.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E001 - Invalid referenced object\","
+                                + "\"message\":\"Game with code AKKU does not exist\"}"))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "The game has not been started or has already finished.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E003 - Wrong game-state\","
+                                + "\"message\":\"Game with code AKKU is not ongoing\"}"))),
+    @ApiResponse(
+        responseCode = "423",
+        description = "Another request is already changing this game.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E010 - Room busy\","
+                                + "\"message\":\"Another request is already changing game AKKU.\"}"))),
+    @ApiResponse(
+        responseCode = "500",
+        description = "Unexpected internal server error.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E999 - Internal Server Error\","
+                                + "\"message\":\"Unexpected internal error.\"}")))
+  })
+  @PostMapping("/{roomCode}/finish")
+  public ResponseEntity<?> finishGame(@RoomCodePath @PathVariable final String roomCode) {
+    try {
+      gameService.finishGame(roomCode);
+      return ResponseEntity.noContent().build();
+    } catch (Exception ex) {
+      return handleApiException(LOG, ex);
+    }
+  }
 }

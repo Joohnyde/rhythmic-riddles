@@ -23,7 +23,7 @@ published release version from the development source version.
 - Added `/api/v1/albums` for creating, viewing, editing and deleting albums. Songs of a deleted album still play in games that already scheduled them.
 - Added `GET /api/v1/albums` and `GET /api/v1/songs`, which return pages of a searchable list. Album details contain the first page of the songs in the album. Albums can be filtered by a song they do or do not contain, and songs by album.
 - Added `PATCH /api/v1/tracks` for adding songs to albums, changing their custom answers and removing them in one request.
-- Added `/api/v1/games` operations for listing, viewing, editing, deleting and starting games, and for adding and removing their albums. `GET /api/v1/games/current` returns the ongoing game.
+- Added `/api/v1/games` operations for listing, viewing, editing, deleting, starting and finishing games, and for adding and removing their albums. `GET /api/v1/games/current` returns the ongoing game.
 - Songs that were not played in a game yet are now preferred when an album starts.
 
 ### Changed

@@ -1402,6 +1402,7 @@ junit,core/service/integration/GameManagementIntegrationTest.java,GameManagement
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,deletedGameKeepsItsAlbums,Deleting a game removes its categories but not the albums.,9
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,gameStartsOnlyWithEnoughAlbumsAndActiveSongs,"A game starts only if it has enough albums with enough active songs, and then opens the lobby.",10
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,finishedGameLetsTheNextOneStart,Only one game can be ongoing until it reaches the final stage.,10
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,ongoingGameCanBeFinishedEarly,"An ongoing game can be finished from every stage without connected clients, and then lets the next one start.",10
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,detailsInTheLobbyDoNotHideLaterTeamsFromTheScores,Reading game details before the lobby closes does not cache incomplete scores.,9
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,songsThatWereNotPlayedInTheGameAreScheduledFirst,"Songs not played in the game yet are scheduled first, compared by song instead of track.",10
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,simultaneousStartsOpenExactlyOneLobby,Concurrent starts of the same and different games start exactly one.,10
@@ -1417,7 +1418,7 @@ junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,createGameForw
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getGamesListsFinishedGamesByDefault,The game list returns finished games unless requested otherwise and keeps its JSON shape.,9
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getGamesForwardsFilters,Search and paging parameters reach the service.,8
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getCurrentGameIsNotTreatedAsRoomCode,The ongoing game has its own path and returns 204 if there is none.,8
-junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,gameChangesReturnNoContent,"Updating, starting and deleting a game return 204.",8
+junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,gameChangesReturnNoContent,"Updating, starting, finishing and deleting a game return 204.",8
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,startGameMapsDerivedException,A rejected start returns the domain error.,8
 junit,api/quiz/controller/CategoryControllerTest.java,AssignCategoryTests,addCategoryReturnsItsId,Adding an album to a game returns 201 and the category ID.,8
 junit,api/quiz/controller/CategoryControllerTest.java,AssignCategoryTests,removeCategoryReturnsNoContent,Removing a category returns 204.,8
