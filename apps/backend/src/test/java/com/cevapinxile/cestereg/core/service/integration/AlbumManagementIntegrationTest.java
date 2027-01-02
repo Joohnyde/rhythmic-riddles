@@ -1,6 +1,7 @@
 package com.cevapinxile.cestereg.core.service.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,6 +14,7 @@ import com.cevapinxile.cestereg.api.prep.dto.response.AlbumDetailsResponse;
 import com.cevapinxile.cestereg.api.prep.dto.response.AlbumPreview;
 import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.prep.dto.response.SongPreview;
+import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
 import com.cevapinxile.cestereg.core.gateway.AssetGateway;
 import com.cevapinxile.cestereg.core.gateway.BroadcastGateway;
@@ -20,14 +22,16 @@ import com.cevapinxile.cestereg.core.gateway.PresenceGateway;
 import com.cevapinxile.cestereg.core.service.AlbumService;
 import com.cevapinxile.cestereg.core.service.CategoryService;
 import com.cevapinxile.cestereg.core.service.GameService;
+import com.cevapinxile.cestereg.core.service.InterruptService;
 import com.cevapinxile.cestereg.core.service.ScheduleService;
 import com.cevapinxile.cestereg.core.service.SongService;
+import com.cevapinxile.cestereg.core.service.TeamService;
 import com.cevapinxile.cestereg.core.service.TrackService;
 import com.cevapinxile.cestereg.core.service.impl.AlbumServiceImpl;
+import com.cevapinxile.cestereg.core.service.impl.GameServiceImpl;
 import com.cevapinxile.cestereg.core.service.impl.ScheduleServiceImpl;
 import com.cevapinxile.cestereg.core.service.impl.SongServiceImpl;
 import com.cevapinxile.cestereg.core.service.impl.TrackServiceImpl;
-import com.cevapinxile.cestereg.persistence.entity.GameEntity;
 import com.cevapinxile.cestereg.persistence.integration.support.DatabaseTestCleaner;
 import com.cevapinxile.cestereg.persistence.integration.support.PostgresJpaIntegrationTest;
 import com.cevapinxile.cestereg.persistence.integration.support.QuizPersistenceFixture;
@@ -49,7 +53,8 @@ import org.springframework.transaction.annotation.Transactional;
   AlbumServiceImpl.class,
   SongServiceImpl.class,
   TrackServiceImpl.class,
-  ScheduleServiceImpl.class
+  ScheduleServiceImpl.class,
+  GameServiceImpl.class
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class AlbumManagementIntegrationTest extends PostgresJpaIntegrationTest {
@@ -58,11 +63,13 @@ class AlbumManagementIntegrationTest extends PostgresJpaIntegrationTest {
   @Autowired private SongService songService;
   @Autowired private TrackService trackService;
   @Autowired private ScheduleService scheduleService;
+  @Autowired private GameService gameService;
   @Autowired private JdbcTemplate jdbc;
 
   @MockitoBean private AssetGateway assetGateway;
-  @MockitoBean private GameService gameService;
   @MockitoBean private CategoryService categoryService;
+  @MockitoBean private TeamService teamService;
+  @MockitoBean private InterruptService interruptService;
   @MockitoBean private BroadcastGateway broadcastGateway;
   @MockitoBean private PresenceGateway presenceGateway;
 
@@ -233,9 +240,6 @@ class AlbumManagementIntegrationTest extends PostgresJpaIntegrationTest {
     fixture.schedule(categoryId, firstTrack, 1, start, start.plusSeconds(20));
     final UUID nextTrack = fixture.track(albumId, song("Next"), "Scheduled answer");
     final UUID nextSchedule = fixture.schedule(categoryId, nextTrack, 2, null, null);
-    final GameEntity game = new GameEntity(gameId);
-    game.setStage(2);
-    when(gameService.findByCode("PLAY", 2)).thenReturn(game);
     when(presenceGateway.areBothPresent("PLAY")).thenReturn(true);
 
     albumService.deleteAlbum(albumId);
@@ -247,6 +251,23 @@ class AlbumManagementIntegrationTest extends PostgresJpaIntegrationTest {
     verify(broadcastGateway).broadcast(eq("PLAY"), contains("Scheduled answer"));
     assertThrows(
         InvalidReferencedObjectException.class, () -> albumService.getAlbumDetails(albumId));
+  }
+
+  @Test
+  void upcomingGameCannotStartAfterItsAlbumWasDeleted() throws Exception {
+    final UUID gameId = fixture.upcomingGame("UPCO", 1, 1);
+    final UUID albumId = fixture.album("Album");
+    fixture.track(albumId, song("Song"), null);
+    fixture.category(gameId, albumId, null, null, null);
+    assertNull(gameService.getGameDetails("UPCO").startProblem());
+
+    albumService.deleteAlbum(albumId);
+
+    assertEquals(
+        "Albums with less than 1 songs: [Album]",
+        gameService.getGameDetails("UPCO").startProblem());
+    assertThrows(InvalidArgumentException.class, () -> gameService.startGame("UPCO"));
+    assertEquals(1, count("game WHERE stage = -1 AND id = ?", gameId));
   }
 
   private UUID song(final String title) {

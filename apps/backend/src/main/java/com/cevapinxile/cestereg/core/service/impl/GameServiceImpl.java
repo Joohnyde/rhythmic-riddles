@@ -135,7 +135,8 @@ public class GameServiceImpl implements GameService {
   public PageResponse<GamePreview> getGames(
       final String search, final boolean finished, final int page, final int size)
       throws DerivedException {
-    return new PageResponse<>(gameRepository.findPage(search, finished, Paging.of(page, size)));
+    return new PageResponse<>(
+        gameRepository.findPage(search, finished ? 3 : -1, Paging.of(page, size)));
   }
 
   @Override
@@ -235,7 +236,7 @@ public class GameServiceImpl implements GameService {
       return Optional.of(
           "The game has " + albumCount + " albums but needs at least " + game.getMaxAlbums());
     }
-    final List<UUID> shortAlbums =
+    final List<String> shortAlbums =
         categoryRepository.findAlbumsWithTooFewSongs(game.getId(), game.getMaxSongs());
     if (!shortAlbums.isEmpty()) {
       return Optional.of("Albums with less than " + game.getMaxSongs() + " songs: " + shortAlbums);

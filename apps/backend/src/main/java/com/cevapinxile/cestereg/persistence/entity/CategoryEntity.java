@@ -55,7 +55,7 @@ import java.util.UUID;
       name = "CategoryEntity.findAlbumsWithTooFewSongs",
       query =
           """
-          SELECT c.albumId.id
+          SELECT c.albumId.name
           FROM   CategoryEntity c
           WHERE  c.gameId.id = :gameId
             AND (SELECT COUNT(t)

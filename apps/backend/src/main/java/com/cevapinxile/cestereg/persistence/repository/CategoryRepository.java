@@ -22,7 +22,7 @@ public interface CategoryRepository extends JpaRepository<CategoryEntity, UUID> 
 
   boolean isAssigned(UUID gameId, UUID albumId);
 
-  List<UUID> findAlbumsWithTooFewSongs(UUID gameId, long maxSongs);
+  List<String> findAlbumsWithTooFewSongs(UUID gameId, long maxSongs);
 
   Integer findNextId(UUID gameId);
 

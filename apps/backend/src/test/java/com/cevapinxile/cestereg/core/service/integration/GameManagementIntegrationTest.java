@@ -129,14 +129,15 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
     fixture.category(finished, fixture.album("B"), null, 2, true);
     fixture.category(finished, fixture.album("C"), null, null, null);
 
-    final GamePreview finishedPreview = new GamePreview("AKKU", START, 2, 2, 3, 2);
-    final GamePreview laterPreview = new GamePreview("NAKK", START.plusDays(1), 0, 1, 1, 0);
+    final GamePreview finishedPreview = new GamePreview("AKKU", null, START, 2, 2, 3, 2);
+    final GamePreview laterPreview = new GamePreview("NAKK", null, START.plusDays(1), 0, 1, 1, 0);
     assertEquals(
         List.of(laterPreview, finishedPreview), gameService.getGames("", true, 0, 20).items());
     assertEquals(List.of(finishedPreview), gameService.getGames("aKKu", true, 0, 20).items());
     assertEquals(
         List.of(
-            new GamePreview("LATE", null, 0, 4, 5, 0), new GamePreview("UPCO", null, 0, 2, 3, 0)),
+            new GamePreview("LATE", START.plusDays(1), null, 0, 4, 5, 0),
+            new GamePreview("UPCO", START, null, 0, 2, 3, 0)),
         gameService.getGames("", false, 0, 20).items());
     assertEquals(List.of(finishedPreview), gameService.getGames("", true, 1, 1).items());
     assertEquals(2, gameService.getGames("", true, 1, 1).total());
@@ -253,7 +254,7 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
 
     assertThrows(InvalidArgumentException.class, () -> gameService.startGame("UPCO"));
     assertEquals(
-        "Albums with less than 2 songs: [" + shortAlbum + "]",
+        "Albums with less than 2 songs: [Short]",
         gameService.getGameDetails("UPCO").startProblem());
 
     jdbc.update("UPDATE track SET deleted = false WHERE id = ?", deletedTrack);

@@ -216,7 +216,8 @@ Returns one page of finished games, the most recently started first, or of upcom
 Notes:
 - `finished` selects between finished and upcoming games. The ongoing game is not listed.
 - `players` counts the teams of the game.
-- `songs.max` and `albums.max` are the configured limits. `albums.actual` counts the picked albums.
+- `maxSongs` and `maxAlbums` are the configured limits. `pickedAlbums` counts the picked albums.
+- `createdAt` is null for games from before it was tracked.
 """)
   @ApiResponses({
     @ApiResponse(
@@ -327,6 +328,7 @@ Notes:
 - `albums.picked` is in the order the albums were picked. The `id` of an album is its category ID, `image` its album ID.
 - `scores` is empty until the lobby closes.
 - `startProblem` tells why the configuration does not allow a start, and is null if it does or the game has started.
+  Albums with too few songs are listed by name.
 - `createdAt` and `finishedAt` are null for games from before they were tracked.
 """)
   @ApiResponses({

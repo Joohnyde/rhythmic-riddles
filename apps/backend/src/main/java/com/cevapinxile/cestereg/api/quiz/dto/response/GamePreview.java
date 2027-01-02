@@ -10,27 +10,19 @@ import java.time.LocalDateTime;
  * Game in a list.
  *
  * @param code room code
+ * @param createdAt creation in server time, null for games created before it was tracked
  * @param startedAt start in server time, null before the start
  * @param players number of teams
- * @param songs configured number of songs per album
- * @param albums configured number of albums and how many were picked
+ * @param maxSongs configured number of songs per album
+ * @param maxAlbums configured number of albums to play
+ * @param pickedAlbums number of picked albums
  * @author denijal
  */
 public record GamePreview(
-    String code, LocalDateTime startedAt, long players, GameParameter songs, GameParameter albums) {
-
-  public GamePreview(
-      final String code,
-      final LocalDateTime startedAt,
-      final long players,
-      final int maxSongs,
-      final int maxAlbums,
-      final long pickedAlbums) {
-    this(
-        code,
-        startedAt,
-        players,
-        new GameParameter(maxSongs),
-        new GameParameter(maxAlbums, pickedAlbums));
-  }
-}
+    String code,
+    LocalDateTime createdAt,
+    LocalDateTime startedAt,
+    long players,
+    int maxSongs,
+    int maxAlbums,
+    long pickedAlbums) {}

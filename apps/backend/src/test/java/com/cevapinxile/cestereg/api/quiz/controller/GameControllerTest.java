@@ -23,6 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.quiz.dto.request.CreateGameRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.request.UpdateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.response.CategorySimple;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GameAlbums;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GameDetailsResponse;
 import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
 import com.cevapinxile.cestereg.api.support.ControllerTestSupport;
 import com.cevapinxile.cestereg.core.service.GameService;
@@ -480,7 +483,14 @@ class GameControllerTest extends ControllerTestSupport {
     @Test
     void getGamesListsFinishedGamesByDefault() throws Exception {
       final GamePreview game =
-          new GamePreview("AKKU", LocalDateTime.of(2026, 1, 1, 12, 0), 4, 10, 8, 8);
+          new GamePreview(
+              "AKKU",
+              LocalDateTime.of(2025, 12, 31, 12, 0),
+              LocalDateTime.of(2026, 1, 1, 12, 0),
+              4,
+              10,
+              8,
+              8);
       when(gameService.getGames("", true, 0, 20))
           .thenReturn(new PageResponse<>(List.of(game), 0, 20, 1));
 
@@ -491,8 +501,9 @@ class GameControllerTest extends ControllerTestSupport {
               content()
                   .json(
                       """
-                      {"items":[{"code":"AKKU","startedAt":"2026-01-01T12:00:00","players":4,
-                        "songs":{"max":10},"albums":{"max":8,"actual":8}}],
+                      {"items":[{"code":"AKKU","createdAt":"2025-12-31T12:00:00",
+                        "startedAt":"2026-01-01T12:00:00","players":4,
+                        "maxSongs":10,"maxAlbums":8,"pickedAlbums":8}],
                        "page":0,"size":20,"total":1}
                       """,
                       JsonCompareMode.STRICT));
@@ -505,6 +516,52 @@ class GameControllerTest extends ControllerTestSupport {
           .andExpect(status().isOk());
 
       verify(gameService).getGames("ak", false, 2, 5);
+    }
+
+    @Test
+    void getCurrentGameReturnsItsDetails() throws Exception {
+      final CategorySimple picked = new CategorySimple();
+      picked.setId(UUID.fromString("a6d91448-0344-464d-944b-d891de888ffc"));
+      picked.setName("Picked");
+      picked.setImage("edf940fb-250d-4f5a-ad61-f1d4f254a435");
+      picked.setPickedByTeam("team.png");
+      picked.setOrdinalNumber(1);
+      final CategorySimple notPicked = new CategorySimple();
+      notPicked.setId(UUID.fromString("0f5d5c0e-7a53-4c8e-9f0b-5a3f0c7c9b11"));
+      notPicked.setName("Not picked");
+      notPicked.setImage("3c8ed2c0-df3d-4639-b6a6-81550e473cca");
+      final GameDetailsResponse game =
+          new GameDetailsResponse(
+              "AKKU",
+              1,
+              LocalDateTime.of(2025, 12, 31, 12, 0),
+              LocalDateTime.of(2026, 1, 1, 12, 0),
+              null,
+              10,
+              new GameAlbums(2, List.of(notPicked, picked)),
+              List.of(),
+              null);
+      when(gameService.getCurrentGame()).thenReturn(Optional.of(game));
+
+      mockMvc
+          .perform(get("/api/v1/games/current"))
+          .andExpect(status().isOk())
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {"code":"AKKU","stage":1,"createdAt":"2025-12-31T12:00:00",
+                       "startedAt":"2026-01-01T12:00:00","finishedAt":null,"maxSongs":10,
+                       "albums":{"max":2,
+                         "picked":[{"id":"a6d91448-0344-464d-944b-d891de888ffc","name":"Picked",
+                           "image":"edf940fb-250d-4f5a-ad61-f1d4f254a435",
+                           "pickedByTeam":"team.png","ordinalNumber":1}],
+                         "notPicked":[{"id":"0f5d5c0e-7a53-4c8e-9f0b-5a3f0c7c9b11","name":"Not picked",
+                           "image":"3c8ed2c0-df3d-4639-b6a6-81550e473cca",
+                           "pickedByTeam":null,"ordinalNumber":null}]},
+                       "scores":[],"startProblem":null}
+                      """,
+                      JsonCompareMode.STRICT));
     }
 
     @Test

@@ -110,9 +110,9 @@ public interface GameRepository extends JpaRepository<GameEntity, UUID> {
    * Lists finished games, the most recently started first, or upcoming ones, the newest first.
    *
    * @param search part of the room code, empty for all
-   * @param finished whether to list finished or upcoming games
+   * @param stage 3 for finished games, -1 for upcoming ones
    * @param pageable requested page
    * @return matching games, with the number of their teams and picked albums
    */
-  Page<GamePreview> findPage(String search, boolean finished, Pageable pageable);
+  Page<GamePreview> findPage(String search, int stage, Pageable pageable);
 }

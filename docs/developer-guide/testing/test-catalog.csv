@@ -1049,6 +1049,7 @@ junit,core/service/integration/GameLifecycleIntegrationTest.java,GameLifecycleIn
 junit,core/service/integration/GameLifecycleIntegrationTest.java,GameLifecycleIntegrationTest,progressStartsNextScheduleAndKeepsCurrentCategoryActive,Progressing a persisted album starts the next schedule resolves the prior system pause and keeps the category active.,10
 junit,core/service/integration/GameLifecycleIntegrationTest.java,GameLifecycleIntegrationTest,progressFinishesNonFinalCategoryAndReturnsToAlbumSelection,Finishing the last song of a non-final category persists completion and returns the game to album selection.,10
 junit,core/service/integration/GameLifecycleIntegrationTest.java,GameLifecycleIntegrationTest,progressFinishesFinalCategoryAndMovesGameToWinner,Finishing the final persisted category marks it done and transitions the game to winner stage.,10
+junit,core/service/integration/GameLifecycleIntegrationTest.java,GameLifecycleIntegrationTest,lateProgressDoesNotContinueGameFinishedEarly,A late progress request neither reopens a game that was finished early nor starts its next song.,10
 junit,core/service/integration/GameStateAtomicityIntegrationTest.java,GameStateAtomicityIntegrationTest,changeStageDoesNotCommitNewStageWhenRecoveryPayloadCannotBeBuilt,A failed stage transition cannot commit the new persisted stage when its recovery payload cannot be constructed.,10
 junit,core/service/integration/ScheduleAtomicityIntegrationTest.java,ScheduleAtomicityIntegrationTest,progressRollsBackResolvedSystemPauseWhenLateCategoryTransitionFails,Schedule progression rolls back resolved system pauses when a later category transition fails.,10
 junit,core/service/integration/ScoreCacheConsistencyIntegrationTest.java,ScoreCacheConsistencyIntegrationTest,answerBroadcastRunsOnlyAfterCommittedStateIsVisible,Broadcast side effect runs only after committed PostgreSQL answer state is visible.,10
@@ -1361,6 +1362,7 @@ junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManageme
 junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,pagesOfEqualAlbumNamesDoNotOverlap,Every album is listed exactly once across pages.,9
 junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,clearedCustomAnswersAreStored,Cleared answers and the last change of both sides survive in PostgreSQL.,8
 junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,deletedAlbumStillPlaysItsScheduledSongs,A running game continues with the songs of a deleted album.,10
+junit,core/service/integration/AlbumManagementIntegrationTest.java,AlbumManagementIntegrationTest,upcomingGameCannotStartAfterItsAlbumWasDeleted,An upcoming game names its deleted album and does not start.,9
 junit,core/service/integration/TrackManagementIntegrationTest.java,TrackManagementIntegrationTest,restoredTrackUsesTheCustomAnswerFromTheRequest,Adding a removed song restores its row with the new answer.,10
 junit,core/service/integration/TrackManagementIntegrationTest.java,TrackManagementIntegrationTest,invalidChangeRollsBackAllOthers,All changes of a request are applied or none of them.,10
 junit,core/service/integration/TrackManagementIntegrationTest.java,TrackManagementIntegrationTest,tracksOfDeletedAlbumsAndSongsCannotBeChanged,Tracks of deleted albums and songs can be neither updated nor removed.,9
@@ -1418,6 +1420,7 @@ junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,createGameForw
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getGamesListsFinishedGamesByDefault,The game list returns finished games unless requested otherwise and keeps its JSON shape.,9
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getGamesForwardsFilters,Search and paging parameters reach the service.,8
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getCurrentGameIsNotTreatedAsRoomCode,The ongoing game has its own path and returns 204 if there is none.,8
+junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getCurrentGameReturnsItsDetails,The ongoing game is returned with its exact JSON shape.,9
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,gameChangesReturnNoContent,"Updating, starting, finishing and deleting a game return 204.",8
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,startGameMapsDerivedException,A rejected start returns the domain error.,8
 junit,api/quiz/controller/CategoryControllerTest.java,AssignCategoryTests,addCategoryReturnsItsId,Adding an album to a game returns 201 and the category ID.,8

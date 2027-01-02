@@ -62,6 +62,7 @@ import java.util.stream.Collectors;
           """
           SELECT NEW com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview(
               g.code,
+              g.createdAt,
               g.startedAt,
               (SELECT COUNT(t)
                FROM   TeamEntity t
@@ -73,7 +74,7 @@ import java.util.stream.Collectors;
                WHERE  c.gameId = g
                  AND c.ordinalNumber IS NOT NULL))
           FROM   GameEntity g
-          WHERE  g.stage = CASE WHEN :finished = true THEN 3 ELSE -1 END
+          WHERE  g.stage = :stage
             AND LOCATE(LOWER(:search), LOWER(g.code)) > 0
           ORDER  BY g.startedAt DESC,
                     g.createdAt DESC,

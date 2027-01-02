@@ -976,10 +976,12 @@ games, the newest first. The ongoing game is not listed. All parameters are opti
   "items": [
     {
       "code": "AKKU",
+      "createdAt": "2026-12-28T15:29:04",
       "startedAt": "2026-12-29T18:30:00",
       "players": 4,
-      "songs": { "max": 10 },
-      "albums": { "max": 8, "actual": 8 }
+      "maxSongs": 10,
+      "maxAlbums": 8,
+      "pickedAlbums": 8
     }
   ],
   "page": 0,
@@ -988,7 +990,8 @@ games, the newest first. The ongoing game is not listed. All parameters are opti
 }
 ```
 
-`startedAt` is null for upcoming games. `players` is the number of teams and `albums.actual` the number of picked albums.
+`createdAt` is null for games from before it was tracked, and `startedAt` for upcoming games. `players` is the
+number of teams and `pickedAlbums` the number of picked albums.
 
 Details response:
 
@@ -1023,8 +1026,8 @@ album ID. `scores` is empty until the lobby closes. `createdAt` and `finishedAt`
 before they were tracked. The [album list](#albums) returns the albums that can be added.
 
 A game can start if it has at least `maxAlbums` albums and every one of them has at least `maxSongs` songs.
-`startProblem` describes what is missing. It is null if nothing is, or if the game was already started. It
-does not consider whether another game is ongoing.
+`startProblem` describes what is missing, for example `Albums with less than 2 songs: [Short]`. It is null if
+nothing is, or if the game was already started. It does not consider whether another game is ongoing.
 
 | Status | Code | When                                                                                   |
 | -----: | ---- | -------------------------------------------------------------------------------------- |

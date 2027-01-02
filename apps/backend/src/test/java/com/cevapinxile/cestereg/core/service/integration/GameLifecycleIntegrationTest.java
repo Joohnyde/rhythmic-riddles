@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import com.cevapinxile.cestereg.common.exception.WrongGameStateException;
 import com.cevapinxile.cestereg.core.gateway.BroadcastGateway;
 import com.cevapinxile.cestereg.core.gateway.PresenceGateway;
 import com.cevapinxile.cestereg.core.service.CategoryService;
+import com.cevapinxile.cestereg.core.service.GameService;
 import com.cevapinxile.cestereg.core.service.ScheduleService;
 import com.cevapinxile.cestereg.core.service.impl.CategoryServiceImpl;
 import com.cevapinxile.cestereg.core.service.impl.GameServiceImpl;
@@ -43,6 +46,7 @@ class GameLifecycleIntegrationTest extends PostgresJpaIntegrationTest {
 
   @Autowired private CategoryService categoryService;
   @Autowired private ScheduleService scheduleService;
+  @Autowired private GameService gameService;
   @Autowired private JdbcTemplate jdbc;
 
   @MockitoBean private BroadcastGateway broadcastGateway;
@@ -128,6 +132,24 @@ class GameLifecycleIntegrationTest extends PostgresJpaIntegrationTest {
 
     assertEquals(3, gameStage(gameId));
     assertEquals(Boolean.TRUE, categoryDoneValue(categoryId));
+  }
+
+  @Test
+  void lateProgressDoesNotContinueGameFinishedEarly() throws Exception {
+    final String roomCode = "LFIN";
+    final UUID gameId = fixture.game(roomCode, 2, 2, 2);
+    final UUID teamId = fixture.team(gameId, "Late", "late.png");
+    final UUID albumId = fixture.album("Finished lifecycle album");
+    final UUID categoryId = fixture.category(gameId, albumId, teamId, 1, false);
+    fixture.schedule(categoryId, track(albumId, "playing"), 1, START, null);
+    final UUID secondSchedule =
+        fixture.schedule(categoryId, track(albumId, "scheduled"), 2, null, null);
+
+    gameService.finishGame(roomCode);
+
+    assertThrows(WrongGameStateException.class, () -> scheduleService.progress(roomCode));
+    assertEquals(3, gameStage(gameId));
+    assertNull(startedAt(secondSchedule));
   }
 
   private void createTracks(final UUID albumId, final int count, final String prefix) {
