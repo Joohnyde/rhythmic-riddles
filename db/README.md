@@ -22,7 +22,7 @@ for older databases that have the table but not the invariant.
 `db_04_add_runtime_invariants.sql` owns the additional runtime invariants that were introduced separately during the Foundation milestone, such as:
 
 - unique picked-category ordinals and albums within one game;
-- at most one ongoing game, and a start date for exactly the games that were started;
+- at most one ongoing game, and a start (`started_at`) for exactly the games that were started;
 - at most one unresolved team answer for one schedule while still allowing nested system interrupts;
 - scalar game-state checks such as valid stage and positive configured limits.
 
@@ -56,14 +56,16 @@ run-once initialization marker, apply `db_01` manually before starting a backend
 
 ## Game lifecycle
 
-`game.stage` is -1 until the game is started, 0 to 2 while it is ongoing and 3 once it has finished. `date`
-is the start and empty before it. Only one game can be ongoing, enforced by `uq_game_ongoing` in `db_04`.
+`game.stage` is -1 until the game is started, 0 to 2 while it is ongoing and 3 once it has finished.
+`started_at` is the start and empty before it. Only one game can be ongoing, enforced by `uq_game_ongoing` in
+`db_04`.
 
-Older databases can contain several unfinished games. `db_04` keeps the most recent one ongoing. Others go
-back to not started if they were still in the lobby, with their old `date` as `created_at`, and count as
-finished otherwise. No game is deleted. If an existing packaged database has the run-once initialization
-marker, apply `db_01` and then `db_04` manually before starting a backend that expects this. `db_04` fails
-if a game contains the same album twice, so remove the duplicate categories first.
+Older databases call the start `date`. `db_01` renames the column and keeps its values. They can also contain
+several unfinished games. `db_04` keeps the most recent one ongoing. Others go back to not started if they were
+still in the lobby, with their old start as `created_at`, and count as finished otherwise. No game is deleted.
+If an existing packaged database has the run-once initialization marker, apply `db_01` and then `db_04` manually
+before starting a backend that expects this. `db_04` fails if a game contains the same album twice, so remove the
+duplicate categories first.
 
 The `e2e` schema has no `uq_game_ongoing`, because its tests seed several rooms at once. The
 `setup-e2e-schema` scripts remove it.

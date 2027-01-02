@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.album (
 
 CREATE TABLE IF NOT EXISTS public.game (
     id uuid NOT NULL,
-    date timestamp without time zone,
+    started_at timestamp without time zone,
     stage integer DEFAULT -1 CONSTRAINT game_status_not_null NOT NULL,
     max_songs integer DEFAULT 10 NOT NULL,
     max_albums integer DEFAULT 10 NOT NULL,
@@ -110,10 +110,19 @@ ALTER TABLE public.album
 ALTER TABLE public.song
   ADD COLUMN IF NOT EXISTS changed_at timestamp without time zone,
   ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'game' AND column_name = 'date'
+  ) THEN
+    ALTER TABLE public.game RENAME COLUMN date TO started_at;
+  END IF;
+END $$;
 ALTER TABLE public.game
   ADD COLUMN IF NOT EXISTS created_at timestamp without time zone,
   ADD COLUMN IF NOT EXISTS finished_at timestamp without time zone,
-  ALTER COLUMN date DROP NOT NULL,
+  ALTER COLUMN started_at DROP NOT NULL,
   ALTER COLUMN stage SET DEFAULT -1;
 ALTER TABLE public.track
   ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
@@ -208,7 +217,7 @@ CREATE INDEX IF NOT EXISTS idx_track_song
   ON public.track USING btree (song_id);
 
 CREATE INDEX IF NOT EXISTS idx_game_active_date
-    ON game (date DESC)
+    ON game (started_at DESC)
     WHERE stage != 3;
 
 CREATE INDEX IF NOT EXISTS interrupt_index_arrived_desc

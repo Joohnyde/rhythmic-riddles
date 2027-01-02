@@ -225,11 +225,12 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
     jdbc.execute("ALTER TABLE game DROP CONSTRAINT ck_game_stage");
     jdbc.execute("ALTER TABLE game ADD CONSTRAINT ck_game_stage CHECK (stage BETWEEN 0 AND 3)");
     jdbc.execute("ALTER TABLE game DROP COLUMN created_at, DROP COLUMN finished_at");
-    jdbc.execute("ALTER TABLE game ALTER COLUMN date SET NOT NULL");
+    jdbc.execute("ALTER TABLE game ALTER COLUMN started_at SET NOT NULL");
     final UUID lobby = fixture.game("LOBB", 0, 3, 2);
     final UUID played = fixture.game("PLAY", 2, 3, 2);
     final UUID last = fixture.game("LAST", 1, 3, 2);
-    jdbc.update("UPDATE game SET date = date + INTERVAL '1 day' WHERE id = ?", last);
+    jdbc.update("UPDATE game SET started_at = started_at + INTERVAL '1 day' WHERE id = ?", last);
+    jdbc.execute("ALTER TABLE game RENAME COLUMN started_at TO date");
 
     for (int run = 0; run < 2; run++) {
       executeProductionSql("db_01_create_schema.sql");
@@ -239,11 +240,15 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
           1,
           jdbc.queryForObject(
               "SELECT COUNT(*) FROM game "
-                  + "WHERE id = ? AND stage = -1 AND date IS NULL AND created_at IS NOT NULL",
+                  + "WHERE id = ? AND stage = -1 AND started_at IS NULL AND created_at IS NOT NULL",
               Integer.class,
               lobby));
       assertEquals(3, stage(played));
       assertEquals(1, stage(last));
+      assertEquals(
+          LocalDateTime.of(2026, 1, 2, 12, 0),
+          jdbc.queryForObject(
+              "SELECT started_at FROM game WHERE id = ?", LocalDateTime.class, last));
     }
   }
 

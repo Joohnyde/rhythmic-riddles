@@ -161,7 +161,7 @@ public class GameServiceImpl implements GameService {
         game.getCode(),
         game.getStage(),
         game.getCreatedAt(),
-        game.getDate(),
+        game.getStartedAt(),
         game.getFinishedAt(),
         game.getMaxSongs(),
         new GameAlbums(game.getMaxAlbums(), categoryRepository.findByGameId(game.getId())),
@@ -211,7 +211,7 @@ public class GameServiceImpl implements GameService {
     if (startProblem.isPresent()) {
       throw new InvalidArgumentException(startProblem.get());
     }
-    game.setDate(LocalDateTime.now());
+    game.setStartedAt(LocalDateTime.now());
     game.setStage(0);
     gameRepository.saveAndFlush(game);
     LOG.info("Started game {}", roomCode);

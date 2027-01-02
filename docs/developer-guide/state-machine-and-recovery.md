@@ -29,7 +29,7 @@ A game that was not started has stage `-1`. It has no snapshot, and clients cann
 
 ## Starting a game
 
-`GameServiceImpl.startGame(roomCode)` moves a prepared game from stage `-1` to `0` and sets its start date. It
+`GameServiceImpl.startGame(roomCode)` moves a prepared game from stage `-1` to `0` and sets its `started_at`. It
 requires that no other game is ongoing (stage 0 to 2), and that the game has enough albums with enough songs.
 Starts run one at a time, and the database also allows only one ongoing game. Reaching stage `3` sets the end
 of the game and lets the next one start. `GameServiceImpl.finishGame(roomCode)` moves an ongoing game there from

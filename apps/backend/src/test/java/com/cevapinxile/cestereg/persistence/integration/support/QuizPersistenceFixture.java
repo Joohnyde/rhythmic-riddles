@@ -18,7 +18,7 @@ public final class QuizPersistenceFixture {
   public UUID game(final String code, final int stage, final int maxSongs, final int maxAlbums) {
     final UUID id = UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO game (id, date, stage, max_songs, max_albums, code, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO game (id, started_at, stage, max_songs, max_albums, code, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
         id,
         LocalDateTime.of(2026, 1, 1, 12, 0),
         stage,

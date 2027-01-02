@@ -486,7 +486,7 @@ public class CategoryServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(stage);
-      game.setDate(LocalDateTime.now());
+      game.setStartedAt(LocalDateTime.now());
       game.setMaxAlbums(3);
       game.setMaxSongs(3);
       return game;
@@ -845,7 +845,7 @@ public class CategoryServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(stage);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 
@@ -950,7 +950,7 @@ public class CategoryServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(stage);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       game.setMaxAlbums(3);
       game.setMaxSongs(3);
       return game;

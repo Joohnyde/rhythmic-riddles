@@ -33,7 +33,7 @@ ON CONFLICT (id) DO NOTHING;
 -- ------------------------------------------------------------
 -- game
 -- ------------------------------------------------------------
-INSERT INTO public.game (id, date, stage, max_songs, max_albums, code, password_hash) VALUES
+INSERT INTO public.game (id, started_at, stage, max_songs, max_albums, code, password_hash) VALUES
   ('b02ae71d-4f48-495d-9fa0-245c6d4ffb2c', '2025-12-05 23:09:25.405306', 3, 2, 3, 'AKKU', NULL),
   ('aac328fb-be69-4f36-aa2d-a2839acf8360', '2025-12-02 17:34:57.56428', 3, 1, 3, 'NORR', NULL)
 ON CONFLICT (id) DO NOTHING;

@@ -204,7 +204,7 @@ abstract class AbstractWebSocketIntegrationTestSupport {
   protected static GameEntity game(final String roomCode) {
     final GameEntity game = new GameEntity(UUID.randomUUID());
     game.setCode(roomCode);
-    game.setDate(LocalDateTime.now());
+    game.setStartedAt(LocalDateTime.now());
     game.setStage(2);
     return game;
   }

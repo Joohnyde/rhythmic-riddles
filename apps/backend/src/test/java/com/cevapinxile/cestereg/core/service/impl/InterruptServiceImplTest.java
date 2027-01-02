@@ -1503,7 +1503,7 @@ public class InterruptServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(2);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 
@@ -1727,7 +1727,7 @@ public class InterruptServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(2);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 

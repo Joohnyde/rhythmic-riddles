@@ -848,7 +848,7 @@ class WebSocketEventAndContractTest {
       game.setStage(stage);
       game.setMaxAlbums(3);
       game.setMaxSongs(3);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 

@@ -110,7 +110,7 @@ erDiagram
 
   GAME {
     uuid id PK
-    timestamp date
+    timestamp started_at
     int stage
     int max_songs
     int max_albums
@@ -269,7 +269,7 @@ Indexes:
 Columns:
 
 - `id (uuid, PK)`
-- `date (timestamp, optional)` — start of the game. 'Null' exactly for games that were not started
+- `started_at (timestamp, optional)` — start of the game. 'Null' exactly for games that were not started
 - `stage (int, required, default -1)` — game state/stage machine: -1 upcoming, 0 to 2 ongoing, 3 finished
 - `max_songs (int, required, default 10)`
 - `max_albums (int, required, default 10)`
@@ -282,7 +282,7 @@ Indexes:
 
 - `uq_game_code (code)`, unique
 - `uq_game_ongoing`, unique over all games in stage 0 to 2, so that only one game can be ongoing
-- `idx_game_active_date (date desc)`, without finished games
+- `idx_game_active_date (started_at desc)`, without finished games
 
 ### `team`
 
@@ -483,7 +483,7 @@ To avoid inserting a child before its parent (FK violations), this script insert
 - adds database-level invariants required by concurrent runtime operations;
 - prevents duplicate category ordinals and albums within a game;
 - permits at most one ongoing game;
-- requires a start date for exactly the games that were started;
+- requires a start (`started_at`) for exactly the games that were started;
 - resolves several unfinished games of older databases (see `db/README.md`);
 - permits at most one unresolved team interrupt per schedule;
 - constrains game stage values and requires positive song/album limits.

@@ -740,7 +740,7 @@ public class ScheduleServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(2);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 
@@ -830,7 +830,7 @@ public class ScheduleServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode(code);
       game.setStage(stage);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       game.setMaxAlbums(3);
       game.setMaxSongs(3);
       return game;

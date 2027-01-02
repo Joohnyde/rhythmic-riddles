@@ -37,10 +37,10 @@ import java.util.stream.Collectors;
   @NamedQuery(
       name = "GameEntity.findActive",
       query =
-          "SELECT g FROM GameEntity g WHERE g.stage BETWEEN 0 AND 2 ORDER BY g.date DESC LIMIT 1"),
+          "SELECT g FROM GameEntity g WHERE g.stage BETWEEN 0 AND 2 ORDER BY g.startedAt DESC LIMIT 1"),
   @NamedQuery(
-      name = "GameEntity.findByDate",
-      query = "SELECT g FROM GameEntity g WHERE g.date = :date"),
+      name = "GameEntity.findByStartedAt",
+      query = "SELECT g FROM GameEntity g WHERE g.startedAt = :startedAt"),
   @NamedQuery(
       name = "GameEntity.findByStage",
       query = "SELECT g FROM GameEntity g WHERE g.stage = :stage"),
@@ -62,7 +62,7 @@ import java.util.stream.Collectors;
           """
           SELECT NEW com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview(
               g.code,
-              g.date,
+              g.startedAt,
               (SELECT COUNT(t)
                FROM   TeamEntity t
                WHERE  t.gameId = g),
@@ -75,7 +75,7 @@ import java.util.stream.Collectors;
           FROM   GameEntity g
           WHERE  g.stage = CASE WHEN :finished = true THEN 3 ELSE -1 END
             AND LOCATE(LOWER(:search), LOWER(g.code)) > 0
-          ORDER  BY g.date DESC,
+          ORDER  BY g.startedAt DESC,
                     g.createdAt DESC,
                     g.id ASC
           """)
@@ -91,9 +91,8 @@ public class GameEntity implements Serializable {
   @Column(name = "id")
   private UUID id;
 
-  // Start of the game, null until then
-  @Column(name = "date")
-  private LocalDateTime date;
+  @Column(name = "started_at")
+  private LocalDateTime startedAt;
 
   @Column(name = "created_at")
   private LocalDateTime createdAt;
@@ -134,9 +133,9 @@ public class GameEntity implements Serializable {
     this.id = id;
   }
 
-  public GameEntity(UUID id, LocalDateTime date, int stage, int maxSongs, int maxAlbums) {
+  public GameEntity(UUID id, LocalDateTime startedAt, int stage, int maxSongs, int maxAlbums) {
     this.id = id;
-    this.date = date;
+    this.startedAt = startedAt;
     this.stage = stage;
     this.maxSongs = maxSongs;
     this.maxAlbums = maxAlbums;
@@ -163,7 +162,7 @@ public class GameEntity implements Serializable {
   public GameEntity(E2eGameFixtureRequest gameFixture) {
     this.id = gameFixture.id();
     this.createdAt = LocalDateTime.now();
-    this.date = this.createdAt;
+    this.startedAt = this.createdAt;
     this.maxAlbums = gameFixture.maxAlbums();
     this.maxSongs = gameFixture.maxSongs();
     this.stage = gameFixture.stage();
@@ -178,12 +177,12 @@ public class GameEntity implements Serializable {
     this.id = id;
   }
 
-  public LocalDateTime getDate() {
-    return date;
+  public LocalDateTime getStartedAt() {
+    return startedAt;
   }
 
-  public void setDate(LocalDateTime date) {
-    this.date = date;
+  public void setStartedAt(LocalDateTime startedAt) {
+    this.startedAt = startedAt;
   }
 
   public LocalDateTime getCreatedAt() {

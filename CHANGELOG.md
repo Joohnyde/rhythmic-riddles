@@ -29,7 +29,7 @@ published release version from the development source version.
 ### Changed
 
 - **Breaking:** `POST /api/v1/games` now creates an upcoming game. Clients can join it only after `POST /api/v1/games/{roomCode}/start`, which requires enough albums and songs.
-- Only one game can be ongoing at a time. Existing databases need `db_01_create_schema.sql` and `db_04_add_runtime_invariants.sql` to be run again, which keeps only the most recent unfinished game ongoing.
+- Only one game can be ongoing at a time. Existing databases need `db_01_create_schema.sql` and `db_04_add_runtime_invariants.sql` to be run again, which renames `game.date` to `started_at` and keeps only the most recent unfinished game ongoing.
 
 ## [0.3.0] - UI Overhaul Release - 2026-12-25
 

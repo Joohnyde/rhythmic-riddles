@@ -115,7 +115,8 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
   void finishedAndUpcomingGamesAreListedWithTeamAndPickedAlbumCounts() throws Exception {
     final UUID finished = fixture.game("AKKU", 3, 2, 3);
     final UUID laterFinished = fixture.game("NAKK", 3, 1, 1);
-    jdbc.update("UPDATE game SET date = date + INTERVAL '1 day' WHERE id = ?", laterFinished);
+    jdbc.update(
+        "UPDATE game SET started_at = started_at + INTERVAL '1 day' WHERE id = ?", laterFinished);
     fixture.game("ONGO", 1, 4, 5);
     fixture.upcomingGame("UPCO", 2, 3);
     final UUID laterUpcoming = fixture.upcomingGame("LATE", 4, 5);

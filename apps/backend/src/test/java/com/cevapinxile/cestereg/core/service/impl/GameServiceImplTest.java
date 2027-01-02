@@ -769,7 +769,7 @@ public class GameServiceImplTest {
       game.setStage(stage);
       game.setMaxAlbums(3);
       game.setMaxSongs(5);
-      game.setDate(LocalDateTime.now());
+      game.setStartedAt(LocalDateTime.now());
       return game;
     }
 
@@ -1293,7 +1293,7 @@ public class GameServiceImplTest {
       final GameEntity game = new GameEntity(UUID.randomUUID());
       game.setCode("AKKU");
       game.setStage(stage);
-      game.setDate(LocalDateTime.now());
+      game.setStartedAt(LocalDateTime.now());
       return game;
     }
 
@@ -1718,7 +1718,7 @@ public class GameServiceImplTest {
       game.setStage(stage);
       game.setMaxAlbums(3);
       game.setMaxSongs(3);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 
@@ -1913,7 +1913,7 @@ public class GameServiceImplTest {
       game.setStage(stage);
       game.setMaxAlbums(3);
       game.setMaxSongs(3);
-      game.setDate(LocalDateTime.now().minusHours(1));
+      game.setStartedAt(LocalDateTime.now().minusHours(1));
       return game;
     }
 

@@ -44,22 +44,22 @@ END $$;
 -- Older databases can contain several unfinished games. The most recent one stays ongoing.
 -- Others go back to not started if they never left the lobby, and count as finished otherwise.
 WITH ranked AS (
-  SELECT id, ROW_NUMBER() OVER (ORDER BY date DESC, id) AS position
+  SELECT id, ROW_NUMBER() OVER (ORDER BY started_at DESC, id) AS position
   FROM public.game
   WHERE stage BETWEEN 0 AND 2
 )
 UPDATE public.game g SET
   stage = CASE WHEN g.stage = 0 THEN -1 ELSE 3 END,
-  created_at = CASE WHEN g.stage = 0 THEN COALESCE(g.created_at, g.date) ELSE g.created_at END,
-  date = CASE WHEN g.stage = 0 THEN NULL ELSE g.date END
+  created_at = CASE WHEN g.stage = 0 THEN COALESCE(g.created_at, g.started_at) ELSE g.created_at END,
+  started_at = CASE WHEN g.stage = 0 THEN NULL ELSE g.started_at END
 FROM ranked r WHERE g.id = r.id AND r.position > 1;
 
--- The date of a game is its start, so exactly the games that were not started have none.
+-- Exactly the games that were not started have no start.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_game_started_date') THEN
     ALTER TABLE public.game
-      ADD CONSTRAINT ck_game_started_date CHECK ((stage = -1) = (date IS NULL));
+      ADD CONSTRAINT ck_game_started_date CHECK ((stage = -1) = (started_at IS NULL));
   END IF;
 END $$;
 
