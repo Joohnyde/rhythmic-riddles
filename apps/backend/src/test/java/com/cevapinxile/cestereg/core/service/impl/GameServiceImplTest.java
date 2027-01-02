@@ -29,6 +29,7 @@ import com.cevapinxile.cestereg.api.quiz.dto.response.LastCategory;
 import com.cevapinxile.cestereg.api.quiz.dto.response.TeamScoreProjection;
 import com.cevapinxile.cestereg.common.exception.AppNotRegisteredException;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
+import com.cevapinxile.cestereg.common.exception.InternalServerErrorException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
 import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
@@ -45,11 +46,13 @@ import com.cevapinxile.cestereg.persistence.entity.ScheduleEntity;
 import com.cevapinxile.cestereg.persistence.entity.SongEntity;
 import com.cevapinxile.cestereg.persistence.entity.TeamEntity;
 import com.cevapinxile.cestereg.persistence.entity.TrackEntity;
+import com.cevapinxile.cestereg.persistence.repository.AlbumRepository;
 import com.cevapinxile.cestereg.persistence.repository.CategoryRepository;
 import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +80,7 @@ public class GameServiceImplTest {
     @Mock private ScheduleRepository scheduleRepository;
     @Mock private BroadcastGateway broadcastGateway;
     @Mock private PresenceGateway presenceGateway;
+    @Mock private AlbumRepository albumRepository;
 
     @InjectMocks private GameServiceImpl gameService;
 
@@ -119,6 +123,51 @@ public class GameServiceImplTest {
       assertTrue(roomCode.chars().allMatch(Character::isUpperCase));
       assertEquals(12, savedGame.getValue().getMaxSongs());
       assertEquals(4, savedGame.getValue().getMaxAlbums());
+    }
+
+    @Test
+    void createGameGivesUpWhenNoFreeRoomCodeIsFound() {
+      when(gameRepository.findByCode(anyString()))
+          .thenReturn(Optional.of(new GameEntity(UUID.randomUUID())));
+
+      assertThrows(
+          InternalServerErrorException.class,
+          () -> gameService.createGame(new CreateGameRequest(12, 4)));
+
+      verify(gameRepository, times(20)).findByCode(anyString());
+      verify(gameRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void createGameRejectsRepeatedAndMissingAlbums() {
+      final AlbumEntity album = new AlbumEntity(UUID.randomUUID());
+      when(gameRepository.findByCode(anyString())).thenReturn(Optional.empty());
+      when(albumRepository.findActive(album.getId())).thenReturn(Optional.of(album));
+
+      assertThrows(
+          InvalidArgumentException.class,
+          () ->
+              gameService.createGame(
+                  new CreateGameRequest(1, 1, List.of(album.getId(), album.getId()))));
+      assertThrows(
+          MissingArgumentException.class,
+          () ->
+              gameService.createGame(new CreateGameRequest(1, 1, Collections.singletonList(null))));
+      assertThrows(
+          InvalidReferencedObjectException.class,
+          () -> gameService.createGame(new CreateGameRequest(1, 1, List.of(UUID.randomUUID()))));
+
+      verify(gameRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void changeStageRejectsGameThatWasNotStarted() {
+      when(gameRepository.findByCode("AKKU"))
+          .thenReturn(Optional.of(new GameEntity(UUID.randomUUID())));
+
+      assertThrows(WrongGameStateException.class, () -> gameService.changeStage(0, "AKKU"));
+
+      verify(gameRepository, never()).saveAndFlush(any());
     }
 
     @Test

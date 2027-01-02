@@ -4,33 +4,49 @@
  */
 package com.cevapinxile.cestereg.core.service.impl;
 
+import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.quiz.dto.request.CreateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.request.UpdateGameRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.response.AlbumArtwork;
 import com.cevapinxile.cestereg.api.quiz.dto.response.ChoosingTeam;
 import com.cevapinxile.cestereg.api.quiz.dto.response.CreateTeamResponse;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GameAlbums;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GameDetailsResponse;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
 import com.cevapinxile.cestereg.api.quiz.dto.response.LastCategory;
 import com.cevapinxile.cestereg.common.exception.AppNotRegisteredException;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
+import com.cevapinxile.cestereg.common.exception.InternalServerErrorException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
+import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
 import com.cevapinxile.cestereg.common.exception.WrongGameStateException;
 import com.cevapinxile.cestereg.core.gateway.BroadcastGateway;
 import com.cevapinxile.cestereg.core.gateway.PresenceGateway;
 import com.cevapinxile.cestereg.core.service.GameService;
 import com.cevapinxile.cestereg.core.service.InterruptService;
 import com.cevapinxile.cestereg.core.service.TeamService;
+import com.cevapinxile.cestereg.core.service.support.Paging;
 import com.cevapinxile.cestereg.core.service.support.RoomLocks;
 import com.cevapinxile.cestereg.core.service.support.TransactionCallbacks;
+import com.cevapinxile.cestereg.persistence.entity.AlbumEntity;
+import com.cevapinxile.cestereg.persistence.entity.CategoryEntity;
 import com.cevapinxile.cestereg.persistence.entity.GameEntity;
 import com.cevapinxile.cestereg.persistence.entity.InterruptEntity;
 import com.cevapinxile.cestereg.persistence.entity.ScheduleEntity;
 import com.cevapinxile.cestereg.persistence.entity.TeamEntity;
+import com.cevapinxile.cestereg.persistence.repository.AlbumRepository;
 import com.cevapinxile.cestereg.persistence.repository.CategoryRepository;
 import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
 import jakarta.transaction.Transactional;
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +59,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class GameServiceImpl implements GameService {
   private static final Logger LOG = LoggerFactory.getLogger(GameServiceImpl.class);
+  private static final int MAX_ROOM_CODE_ATTEMPTS = 20;
   private final ObjectMapper objectMapper = new ObjectMapper();
 
   @Autowired private TeamService teamService;
@@ -50,6 +67,8 @@ public class GameServiceImpl implements GameService {
   @Autowired private InterruptService interruptService;
 
   @Autowired private GameRepository gameRepository;
+
+  @Autowired private AlbumRepository albumRepository;
 
   @Autowired private CategoryRepository categoryRepository;
 
@@ -59,21 +78,108 @@ public class GameServiceImpl implements GameService {
   @Autowired private PresenceGateway presenceGateway;
 
   @Override
+  @Transactional(rollbackOn = DerivedException.class)
   public String createGame(final CreateGameRequest cgr) throws DerivedException {
     // Request validation (fail fast on invalid input).
-    if (cgr.maxAlbums() != null && cgr.maxAlbums() <= 0) {
+    validateParameters(cgr.maxSongs(), cgr.maxAlbums());
+    final GameEntity game = newGameWithUniqueCode(cgr);
+    final Set<UUID> addedAlbums = new HashSet<>();
+    for (final UUID albumId : cgr.albumIds()) {
+      if (!addedAlbums.add(albumId)) {
+        throw new InvalidArgumentException("Each album can be added only once per game");
+      }
+      game.getCategoryList().add(new CategoryEntity(findAlbum(albumId), game));
+    }
+    gameRepository.saveAndFlush(game);
+    LOG.info("Created game {} with {} albums", game.getCode(), addedAlbums.size());
+    return game.getCode();
+  }
+
+  private GameEntity newGameWithUniqueCode(final CreateGameRequest cgr)
+      throws InternalServerErrorException {
+    for (int attempt = 0; attempt < MAX_ROOM_CODE_ATTEMPTS; attempt++) {
+      final GameEntity game = new GameEntity(cgr);
+      if (gameRepository.findByCode(game.getCode()).isEmpty()) {
+        return game;
+      }
+    }
+    LOG.error("No free room code found in {} attempts", MAX_ROOM_CODE_ATTEMPTS);
+    throw new InternalServerErrorException();
+  }
+
+  private AlbumEntity findAlbum(final UUID albumId)
+      throws MissingArgumentException, InvalidReferencedObjectException {
+    if (albumId == null) {
+      throw new MissingArgumentException("Album ID must be given");
+    }
+    return albumRepository
+        .findActive(albumId)
+        .orElseThrow(() ->
+            new InvalidReferencedObjectException("Album with id " + albumId + " does not exist"));
+  }
+
+  private void validateParameters(final Integer maxSongs, final Integer maxAlbums)
+      throws InvalidArgumentException {
+    if (maxAlbums != null && maxAlbums <= 0) {
       throw new InvalidArgumentException("Number of albums must be a positive integer");
     }
-    if (cgr.maxSongs() != null && cgr.maxSongs() <= 0) {
+    if (maxSongs != null && maxSongs <= 0) {
       throw new InvalidArgumentException("Number of songs must be a positive integer");
     }
-    GameEntity existingGame = new GameEntity(cgr);
-    while (gameRepository.findByCode(existingGame.getCode()).isPresent()) {
-      existingGame = new GameEntity(cgr);
+  }
+
+  @Override
+  public PageResponse<GamePreview> getGames(
+      final String search, final boolean finished, final int page, final int size)
+      throws DerivedException {
+    return new PageResponse<>(gameRepository.findPage(search, finished, Paging.of(page, size)));
+  }
+
+  @Override
+  public GameDetailsResponse getGameDetails(final String roomCode) throws DerivedException {
+    return toDetails(gameRepository.findByCode(roomCode, null));
+  }
+
+  private GameDetailsResponse toDetails(final GameEntity game) throws DerivedException {
+    /* Reading the scores caches the teams of the room, so they must not change anymore.
+    Teams can only be added and removed in the lobby. */
+    final Object scores =
+        game.getStage() > 0 ? teamService.getTeamScores(game.getCode()) : List.of();
+    return new GameDetailsResponse(
+        game.getCode(),
+        game.getStage(),
+        game.getCreatedAt(),
+        game.getDate(),
+        game.getFinishedAt(),
+        game.getMaxSongs(),
+        new GameAlbums(game.getMaxAlbums(), categoryRepository.findByGameId(game.getId())),
+        scores);
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void updateGame(final String roomCode, final UpdateGameRequest request)
+      throws DerivedException {
+    // Request validation (fail fast on invalid input before taking the room lock).
+    validateParameters(request.maxSongs(), request.maxAlbums());
+    RoomLocks.tryLock(gameRepository, roomCode);
+    final GameEntity game = gameRepository.findByCode(roomCode, -1);
+    if (request.maxSongs() != null) {
+      game.setMaxSongs(request.maxSongs());
     }
-    gameRepository.saveAndFlush(existingGame);
-    // Log here
-    return existingGame.getCode();
+    if (request.maxAlbums() != null) {
+      game.setMaxAlbums(request.maxAlbums());
+    }
+    gameRepository.saveAndFlush(game);
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void deleteGame(final String roomCode) throws DerivedException {
+    RoomLocks.tryLock(gameRepository, roomCode);
+    gameRepository.findByCode(roomCode, -1);
+    gameRepository.deleteByCode(roomCode);
+    LOG.info("Deleted game {}", roomCode);
   }
 
   /**
@@ -259,6 +365,9 @@ public class GameServiceImpl implements GameService {
     if (newStage == currentStage) {
       throw new InvalidArgumentException("Game is already in that state");
     }
+    if (currentStage == -1) {
+      throw new WrongGameStateException("Game with code " + roomCode + " has not been started yet");
+    }
     if (currentStage == 0 && newStage != 1) {
       throw new WrongGameStateException(
           "This game is in lobby state. The only allowed state transition is to album selection (stage 1)");
@@ -285,7 +394,11 @@ public class GameServiceImpl implements GameService {
   public void changeStage(final int stageId, final String roomCode) throws DerivedException {
     RoomLocks.tryLock(gameRepository, roomCode);
     final GameEntity game = isChangeStageLegal(stageId, roomCode);
+    LOG.info("Changing stage of game {} from {} to {}", roomCode, game.getStage(), stageId);
     game.setStage(stageId);
+    if (stageId == 3) {
+      game.setFinishedAt(LocalDateTime.now());
+    }
     gameRepository.saveAndFlush(game);
     final String payload = objectMapper.writeValueAsString(contextFetch(roomCode));
     TransactionCallbacks.afterCommitOrNow(() -> broadcastGateway.broadcast(roomCode, payload));

@@ -29,6 +29,17 @@ public final class QuizPersistenceFixture {
     return id;
   }
 
+  public UUID upcomingGame(final String code, final int maxSongs, final int maxAlbums) {
+    final UUID id = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO game (id, max_songs, max_albums, code) VALUES (?, ?, ?, ?)",
+        id,
+        maxSongs,
+        maxAlbums,
+        code);
+    return id;
+  }
+
   public UUID album(final String name) {
     return album(name, null);
   }

@@ -18,6 +18,8 @@ public interface CategoryRepository extends JpaRepository<CategoryEntity, UUID> 
 
   List<CategorySimple> findByGameId(UUID gameId);
 
+  boolean isAssigned(UUID gameId, UUID albumId);
+
   Integer findNextId(UUID gameId);
 
   LastCategory findLastCategory(UUID gameId);

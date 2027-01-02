@@ -4,6 +4,7 @@
  */
 package com.cevapinxile.cestereg.core.service.impl;
 
+import com.cevapinxile.cestereg.api.quiz.dto.request.AlbumIdRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.request.TeamIdRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.response.LastCategory;
 import com.cevapinxile.cestereg.common.exception.AppNotRegisteredException;
@@ -18,14 +19,17 @@ import com.cevapinxile.cestereg.core.service.CategoryService;
 import com.cevapinxile.cestereg.core.service.GameService;
 import com.cevapinxile.cestereg.core.service.support.RoomLocks;
 import com.cevapinxile.cestereg.core.service.support.TransactionCallbacks;
+import com.cevapinxile.cestereg.persistence.entity.AlbumEntity;
 import com.cevapinxile.cestereg.persistence.entity.CategoryEntity;
 import com.cevapinxile.cestereg.persistence.entity.GameEntity;
 import com.cevapinxile.cestereg.persistence.entity.ScheduleEntity;
 import com.cevapinxile.cestereg.persistence.entity.TeamEntity;
 import com.cevapinxile.cestereg.persistence.entity.TrackEntity;
+import com.cevapinxile.cestereg.persistence.repository.AlbumRepository;
 import com.cevapinxile.cestereg.persistence.repository.CategoryRepository;
 import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
+import com.cevapinxile.cestereg.persistence.repository.SongRepository;
 import com.cevapinxile.cestereg.persistence.repository.TeamRepository;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
@@ -60,10 +64,59 @@ public class CategoryServiceImpl implements CategoryService {
 
   @Autowired private ScheduleRepository scheduleRepository;
 
+  @Autowired private AlbumRepository albumRepository;
+
+  @Autowired private SongRepository songRepository;
+
   @Autowired private TeamRepository teamRepository;
   @Autowired private BroadcastGateway broadcastGateway;
 
   @Autowired private PresenceGateway presenceGateway;
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public UUID addCategory(final String roomCode, final AlbumIdRequest request)
+      throws DerivedException {
+    // Request validation (fail fast on invalid input before taking the room lock).
+    final UUID albumId = request.albumId();
+    if (albumId == null) {
+      throw new MissingArgumentException("Album ID must be given");
+    }
+    RoomLocks.tryLock(gameRepository, roomCode);
+    songRepository.lockCatalog();
+    final GameEntity game = gameRepository.findByCode(roomCode, -1);
+    final Optional<AlbumEntity> maybeAlbum = albumRepository.findActive(albumId);
+    if (maybeAlbum.isEmpty()) {
+      throw new InvalidReferencedObjectException("Album with id " + albumId + " does not exist");
+    }
+    if (categoryRepository.isAssigned(game.getId(), albumId)) {
+      throw new InvalidArgumentException("Each album can be added only once per game");
+    }
+    final CategoryEntity category = new CategoryEntity(maybeAlbum.get(), game);
+    categoryRepository.saveAndFlush(category);
+    LOG.info("Added album {} to game {}", albumId, roomCode);
+    return category.getId();
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void removeCategory(final UUID categoryId, final String roomCode) throws DerivedException {
+    RoomLocks.tryLock(gameRepository, roomCode);
+    gameRepository.findByCode(roomCode, -1);
+    final Optional<CategoryEntity> maybeCategory = categoryRepository.findById(categoryId);
+    if (maybeCategory.isEmpty()) {
+      throw new InvalidReferencedObjectException(
+          "Category with id " + categoryId + " does not exist");
+    }
+    final CategoryEntity category = maybeCategory.get();
+    if (!category.getGameId().getCode().equals(roomCode)) {
+      throw new InvalidArgumentException(
+          "Room code " + roomCode + " isn't consistent with the category");
+    }
+    categoryRepository.delete(category);
+    categoryRepository.flush();
+    LOG.info("Removed category {} from game {}", categoryId, roomCode);
+  }
 
   @Override
   @Transactional(rollbackOn = DerivedException.class)

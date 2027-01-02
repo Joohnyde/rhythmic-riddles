@@ -8,8 +8,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,9 +19,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.quiz.dto.request.CreateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.request.UpdateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
 import com.cevapinxile.cestereg.api.support.ControllerTestSupport;
 import com.cevapinxile.cestereg.core.service.GameService;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -31,6 +39,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(GameController.class)
@@ -275,7 +284,7 @@ class GameControllerTest extends ControllerTestSupport {
 
     @Test
     void createGameRejectsUnsupportedMethod() throws Exception {
-      mockMvc.perform(get("/api/v1/games")).andExpect(status().isMethodNotAllowed());
+      mockMvc.perform(put("/api/v1/games")).andExpect(status().isMethodNotAllowed());
       verifyNoInteractions(gameService);
     }
 
@@ -445,6 +454,67 @@ class GameControllerTest extends ControllerTestSupport {
                   .content("{\"stageId\":2,\"extra\":\"ignored\"}"))
           .andExpect(status().isOk())
           .andExpect(content().string(""));
+    }
+  }
+
+  @Nested
+  class ManageGameTests {
+
+    @Test
+    void createGameForwardsAlbums() throws Exception {
+      final UUID albumId = UUID.randomUUID();
+      when(gameService.createGame(any())).thenReturn("AKKU");
+
+      mockMvc
+          .perform(
+              post("/api/v1/games")
+                  .contentType(APPLICATION_JSON)
+                  .content("{\"albumIds\":[\"" + albumId + "\"]}"))
+          .andExpect(status().isOk());
+
+      verify(gameService).createGame(new CreateGameRequest(null, null, List.of(albumId)));
+    }
+
+    @Test
+    void getGamesListsFinishedGamesByDefault() throws Exception {
+      final GamePreview game =
+          new GamePreview("AKKU", LocalDateTime.of(2026, 1, 1, 12, 0), 4, 10, 8, 8);
+      when(gameService.getGames("", true, 0, 20))
+          .thenReturn(new PageResponse<>(List.of(game), 0, 20, 1));
+
+      mockMvc
+          .perform(get("/api/v1/games"))
+          .andExpect(status().isOk())
+          .andExpect(
+              content()
+                  .json(
+                      """
+                      {"items":[{"code":"AKKU","startedAt":"2026-01-01T12:00:00","players":4,
+                        "songs":{"max":10},"albums":{"max":8,"actual":8}}],
+                       "page":0,"size":20,"total":1}
+                      """,
+                      JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void getGamesForwardsFilters() throws Exception {
+      mockMvc
+          .perform(get("/api/v1/games?search=ak&finished=false&page=2&size=5"))
+          .andExpect(status().isOk());
+
+      verify(gameService).getGames("ak", false, 2, 5);
+    }
+
+    @Test
+    void gameChangesReturnNoContent() throws Exception {
+      mockMvc
+          .perform(
+              patch("/api/v1/games/AKKU").contentType(APPLICATION_JSON).content("{\"maxSongs\":5}"))
+          .andExpect(status().isNoContent());
+      mockMvc.perform(delete("/api/v1/games/AKKU")).andExpect(status().isNoContent());
+
+      verify(gameService).updateGame("AKKU", new UpdateGameRequest(5, null));
+      verify(gameService).deleteGame("AKKU");
     }
   }
 }

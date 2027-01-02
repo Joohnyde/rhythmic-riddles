@@ -4,7 +4,11 @@
  */
 package com.cevapinxile.cestereg.core.service;
 
+import com.cevapinxile.cestereg.api.prep.dto.response.PageResponse;
 import com.cevapinxile.cestereg.api.quiz.dto.request.CreateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.request.UpdateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GameDetailsResponse;
+import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.persistence.entity.GameEntity;
 import java.util.HashMap;
@@ -18,7 +22,33 @@ import java.util.HashMap;
  */
 public interface GameService {
 
+  /**
+   * Creates an upcoming game.
+   *
+   * @param cgr game parameters and albums
+   * @return room code of the new game
+   * @throws DerivedException if a parameter is not positive or an album is unknown or repeated
+   */
   String createGame(CreateGameRequest cgr) throws DerivedException;
+
+  /**
+   * Lists finished games, the most recently started first, or upcoming ones, the newest first.
+   *
+   * @param search part of the room code, empty for all
+   * @param finished whether to list finished or upcoming games
+   * @param page page number, starting at 0
+   * @param size page size, from 1 to 100
+   * @return matching games
+   * @throws DerivedException if the page or size is out of range
+   */
+  PageResponse<GamePreview> getGames(String search, boolean finished, int page, int size)
+      throws DerivedException;
+
+  GameDetailsResponse getGameDetails(String roomCode) throws DerivedException;
+
+  void updateGame(String roomCode, UpdateGameRequest request) throws DerivedException;
+
+  void deleteGame(String roomCode) throws DerivedException;
 
   /**
    * Builds the runtime context payload for the given room and stage.

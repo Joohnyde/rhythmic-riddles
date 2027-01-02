@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cevapinxile.cestereg.api.quiz.dto.request.AlbumIdRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.request.TeamIdRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.response.CategoryPreview;
 import com.cevapinxile.cestereg.api.quiz.dto.response.CreateTeamResponse;
@@ -444,6 +445,36 @@ class CategoryControllerTest extends ControllerTestSupport {
                   .contentType(APPLICATION_JSON)
                   .content("{\"teamId\":\"" + UUID.randomUUID() + "\",\"extra\":\"ignored\"}"))
           .andExpect(status().isOk());
+    }
+  }
+
+  @Nested
+  class AssignCategoryTests {
+
+    @Test
+    void addCategoryReturnsItsId() throws Exception {
+      final UUID albumId = UUID.randomUUID();
+      final UUID categoryId = UUID.randomUUID();
+      when(categoryService.addCategory("AKKU", new AlbumIdRequest(albumId))).thenReturn(categoryId);
+
+      mockMvc
+          .perform(
+              post("/api/v1/games/AKKU/categories")
+                  .contentType(APPLICATION_JSON)
+                  .content("{\"albumId\":\"" + albumId + "\"}"))
+          .andExpect(status().isCreated())
+          .andExpect(jsonPath("$").value(categoryId.toString()));
+    }
+
+    @Test
+    void removeCategoryReturnsNoContent() throws Exception {
+      final UUID categoryId = UUID.randomUUID();
+
+      mockMvc
+          .perform(delete("/api/v1/games/AKKU/categories/{categoryId}", categoryId))
+          .andExpect(status().isNoContent());
+
+      verify(categoryService).removeCategory(categoryId, "AKKU");
     }
   }
 }

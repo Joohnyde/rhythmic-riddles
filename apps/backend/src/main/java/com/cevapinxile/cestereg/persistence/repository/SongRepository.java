@@ -22,9 +22,9 @@ import org.springframework.data.jpa.repository.Query;
 public interface SongRepository extends JpaRepository<SongEntity, UUID> {
 
   /**
-   * Lets only one transaction at a time change songs, albums and tracks. Waits for the lock and
-   * holds it until the transaction ends. Call it before reading the affected songs, albums and
-   * tracks, because they could otherwise already be outdated.
+   * Lets only one transaction at a time change songs, albums and tracks, or add albums to games.
+   * Waits for the lock and holds it until the transaction ends. Call it before reading the affected
+   * rows, because they could otherwise already be outdated.
    */
   @Transactional(Transactional.TxType.MANDATORY)
   @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(292)", nativeQuery = true)

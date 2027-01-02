@@ -76,6 +76,7 @@ Rules used across the project:
 
 - Nested ownership:
     - `/games/{roomCode}/teams`
+    - `/games/{roomCode}/categories`
     - `/games/{roomCode}/categories/{categoryId}`
 
 - Action subresources:
@@ -179,10 +180,16 @@ Transactional WebSocket side effects are registered after the database work and 
 
 | Domain       | Method | Path                                                                                                          | Purpose                                               |
 | ------------ | ------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Games        | POST   | [`/api/v1/games`](#post-apiv1games)                                                                           | Create a new game room                                |
+| Games        | GET    | [`/api/v1/games`](#games)                                                                                     | List finished or upcoming games                       |
+| Games        | POST   | [`/api/v1/games`](#post-apiv1games)                                                                           | Create an upcoming game                               |
+| Games        | GET    | [`/api/v1/games/{roomCode}`](#games)                                                                          | Get game details                                      |
+| Games        | PATCH  | [`/api/v1/games/{roomCode}`](#games)                                                                          | Update game parameters                                |
+| Games        | DELETE | [`/api/v1/games/{roomCode}`](#games)                                                                          | Delete an upcoming game                               |
 | Games        | PUT    | [`/api/v1/games/{roomCode}/stage`](#put-apiv1gamesroomcodestage)                                              | Change game stage                                     |
 | Teams        | POST   | [`/api/v1/games/{roomCode}/teams`](#post-apiv1gamesroomcodeteams)                                             | Create a team                                         |
 | Teams        | DELETE | [`/api/v1/games/{roomCode}/teams/{teamId}`](#delete-apiv1gamesroomcodeteamsteamid)                            | Kick a team                                           |
+| Categories   | POST   | [`/api/v1/games/{roomCode}/categories`](#games)                                                               | Add an album to an upcoming game                      |
+| Categories   | DELETE | [`/api/v1/games/{roomCode}/categories/{categoryId}`](#games)                                                  | Remove an album from an upcoming game                 |
 | Categories   | PUT    | [`/api/v1/games/{roomCode}/categories/{categoryId}/pick`](#put-apiv1gamesroomcodecategoriescategoryidpick)    | Pick an album/category                                |
 | Categories   | POST   | [`/api/v1/games/{roomCode}/categories/{categoryId}/start`](#post-apiv1gamesroomcodecategoriescategoryidstart) | Start category (create schedules, start first song)   |
 | Schedules    | POST   | [`/api/v1/games/{roomCode}/schedules/{scheduleId}/replay`](#post-apiv1gamesroomcodeschedulesscheduleidreplay) | Replay snippet                                        |
@@ -219,16 +226,19 @@ Transactional WebSocket side effects are registered after the database work and 
 
 ## POST /api/v1/games
 
-Creates a game room.
+Creates an upcoming game.
 
-Request:
+Request, in which every field is optional:
 
 ```json
 {
     "maxSongs": 10,
-    "maxAlbums": 10
+    "maxAlbums": 10,
+    "albumIds": ["edf940fb-250d-4f5a-ad61-f1d4f254a435"]
 }
 ```
+
+The parameters are 10 by default.
 
 Response:
 
@@ -917,6 +927,99 @@ A missing `term` or a malformed ID in the path returns the default Spring 400 bo
 Search and draft creation require an `X-Request-ID` header with a new UUIDv7, at most 30 seconds old.
 `DELETE /api/v1/requests/{requestId}` cancels the request with that ID, even if it arrives first, and
 returns 204. The cancelled request itself also returns 204.
+
+---
+
+## Games
+
+Base path: `/api/v1/games`. Games are created through [`POST /api/v1/games`](#post-apiv1games).
+
+| Method | Path                                  | Purpose                                              | Success |
+| ------ | ------------------------------------- | ---------------------------------------------------- | ------- |
+| GET    | `/`                                   | List finished or upcoming games                      | 200     |
+| GET    | `/{roomCode}`                         | Get game details                                     | 200     |
+| PATCH  | `/{roomCode}`                         | Change `maxSongs` and `maxAlbums`, both optional     | 204     |
+| DELETE | `/{roomCode}`                         | Delete the game. Its albums are kept                 | 204     |
+| POST   | `/{roomCode}/categories`              | Add an album (`albumId`). Returns the category ID    | 201     |
+| DELETE | `/{roomCode}/categories/{categoryId}` | Remove an album                                      | 204     |
+
+The `stage` of a game also tells its lifecycle state:
+
+| State    | `stage`  | `startedAt` | Can be changed and deleted |
+| -------- | -------- | ----------- | -------------------------- |
+| Upcoming | -1       | null        | Yes                        |
+| Ongoing  | 0 to 2   | Set         | No                         |
+| Finished | 3        | Set         | No                         |
+
+`GET /api/v1/games` returns one page of finished games, the most recently started first, or of upcoming
+games, the newest first. The ongoing game is not listed. All parameters are optional:
+
+| Parameter  | Meaning                                                             |
+| ---------- | ------------------------------------------------------------------- |
+| `search`   | Part of the room code, ignoring case                                |
+| `finished` | `true` (default) for finished games, `false` for upcoming ones      |
+| `page`     | Page number, from 0 (default)                                       |
+| `size`     | Page size, from 1 to 100, 20 by default                             |
+
+```json
+{
+  "items": [
+    {
+      "code": "AKKU",
+      "startedAt": "2026-12-29T18:30:00",
+      "players": 4,
+      "songs": { "max": 10 },
+      "albums": { "max": 8, "actual": 8 }
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "total": 1
+}
+```
+
+`startedAt` is null for upcoming games. `players` is the number of teams and `albums.actual` the number of picked albums.
+
+Details response:
+
+```json
+{
+  "code": "AKKU",
+  "stage": 1,
+  "createdAt": "2026-12-28T15:29:04",
+  "startedAt": "2026-12-29T18:30:00",
+  "finishedAt": null,
+  "maxSongs": 10,
+  "albums": {
+    "max": 1,
+    "picked": [],
+    "notPicked": [
+      {
+        "id": "a6d91448-0344-464d-944b-d891de888ffc",
+        "name": "Album",
+        "image": "edf940fb-250d-4f5a-ad61-f1d4f254a435",
+        "pickedByTeam": null,
+        "ordinalNumber": null
+      }
+    ]
+  },
+  "scores": []
+}
+```
+
+Albums have the same fields as in the Stage 1 `welcome` message: `id` is the category ID, and `image` the
+album ID. `scores` is empty until the lobby closes. `createdAt` and `finishedAt` are null for games from
+before they were tracked. The [album list](#albums) returns the albums that can be added.
+
+| Status | Code | When                                                                                   |
+| -----: | ---- | -------------------------------------------------------------------------------------- |
+|    400 | E000 | An album ID is missing                                                                 |
+|    404 | E001 | The game, album or category does not exist, or the album was deleted                   |
+|    409 | E003 | The game was already started                                                           |
+|    422 | E002 | A parameter is not positive, `page` or `size` is out of range, an album is repeated, or the category belongs to another game |
+|    423 | E010 | Another request is already changing the game                                           |
+
+A malformed ID, page or size returns the default Spring 400 body, without a code.
 
 ---
 

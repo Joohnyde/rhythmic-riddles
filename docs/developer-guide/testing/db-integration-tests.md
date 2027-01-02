@@ -48,6 +48,7 @@ src/test/java/com/cevapinxile/cestereg/
 │   └── TeamRepositoryIntegrationTest.java
 └── core/service/integration/
     ├── GameLifecycleIntegrationTest.java
+    ├── GameManagementIntegrationTest.java
     ├── GameRecoveryIntegrationTest.java
     ├── GameStateAtomicityIntegrationTest.java
     ├── InterruptInvariantIntegrationTest.java

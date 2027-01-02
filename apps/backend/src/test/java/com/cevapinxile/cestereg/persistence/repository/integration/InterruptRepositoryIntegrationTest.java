@@ -188,7 +188,7 @@ class InterruptRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
         fixture.interrupt(
             scheduleId, teamId, START.plusSeconds(7), START.plusSeconds(8), false, -20);
 
-    final UUID otherGame = fixture.game("IRP2", 2, 3, 1);
+    final UUID otherGame = fixture.game("IRP2", 3, 3, 1);
     final UUID otherTeam = fixture.team(otherGame, "Other team", "other.png");
     final UUID otherAlbum = fixture.album("Other game album");
     final UUID otherSong = fixture.song("Other", "Later", 15.0, 5.0);
@@ -263,7 +263,8 @@ class InterruptRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     assertTrue(interruptRepository.didTeamAnswer(teamId).isEmpty());
     assertTrue(interruptRepository.didTeamAnswer(freshTeam).isEmpty());
 
-    final UUID pickedCategory = fixture.category(gameId, albumId, freshTeam, 2, false);
+    final UUID pickedCategory =
+        fixture.category(gameId, fixture.album("Picked album"), freshTeam, 2, false);
     final UUID startedSchedule = fixture.schedule(pickedCategory, trackId, 2, START, null);
     fixture.interrupt(startedSchedule, freshTeam, START.plusSeconds(3), null, null, null);
 

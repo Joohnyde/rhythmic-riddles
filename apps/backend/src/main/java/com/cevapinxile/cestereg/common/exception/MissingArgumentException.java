@@ -10,6 +10,7 @@ package com.cevapinxile.cestereg.common.exception;
  *     <p>Typical throw sites:
  *     <ul>
  *       <li>{@code CategoryServiceImpl.pickAlbum(...)} when request body or category_id is missing
+ *       <li>{@code CategoryServiceImpl.addCategory(...)} when the album ID is missing
  *       <li>{@code TeamServiceImpl.createTeam(...)} when name/picture fields are missing
  *     </ul>
  */

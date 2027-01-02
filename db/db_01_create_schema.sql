@@ -33,12 +33,14 @@ CREATE TABLE IF NOT EXISTS public.album (
 
 CREATE TABLE IF NOT EXISTS public.game (
     id uuid NOT NULL,
-    date timestamp without time zone NOT NULL,
-    stage integer DEFAULT 0 CONSTRAINT game_status_not_null NOT NULL,
+    date timestamp without time zone,
+    stage integer DEFAULT -1 CONSTRAINT game_status_not_null NOT NULL,
     max_songs integer DEFAULT 10 NOT NULL,
     max_albums integer DEFAULT 10 NOT NULL,
     code character varying(4),
-    password_hash character varying(128)
+    password_hash character varying(128),
+    created_at timestamp without time zone,
+    finished_at timestamp without time zone
 );
 CREATE TABLE IF NOT EXISTS public.song (
     id uuid NOT NULL,
@@ -101,13 +103,18 @@ CREATE TABLE IF NOT EXISTS public.playback_delay (
     client_attempt_at bigint
 );
 
--- CREATE TABLE IF NOT EXISTS does not add columns to tables that already exist
+-- CREATE TABLE IF NOT EXISTS does not change tables that already exist
 ALTER TABLE public.album
   ADD COLUMN IF NOT EXISTS changed_at timestamp without time zone,
   ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
 ALTER TABLE public.song
   ADD COLUMN IF NOT EXISTS changed_at timestamp without time zone,
   ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
+ALTER TABLE public.game
+  ADD COLUMN IF NOT EXISTS created_at timestamp without time zone,
+  ADD COLUMN IF NOT EXISTS finished_at timestamp without time zone,
+  ALTER COLUMN date DROP NOT NULL,
+  ALTER COLUMN stage SET DEFAULT -1;
 ALTER TABLE public.track
   ADD COLUMN IF NOT EXISTS deleted boolean DEFAULT false NOT NULL;
 

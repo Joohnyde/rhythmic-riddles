@@ -4,12 +4,15 @@
  */
 package com.cevapinxile.cestereg.persistence.repository;
 
+import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
 import com.cevapinxile.cestereg.common.exception.WrongGameStateException;
 import com.cevapinxile.cestereg.persistence.entity.GameEntity;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -71,8 +74,12 @@ public interface GameRepository extends JpaRepository<GameEntity, UUID> {
     }
     final GameEntity game = maybeGame.get();
     if (stageId != null && game.getStage() != stageId) {
+      if (game.getStage() == -1) {
+        throw new WrongGameStateException(
+            "Game with code " + roomCode + " has not been started yet");
+      }
       switch (stageId) {
-        case 0 ->
+        case -1, 0 ->
             throw new WrongGameStateException("Game with code " + roomCode + " already started");
         case 1 ->
             throw new WrongGameStateException(
@@ -92,5 +99,20 @@ public interface GameRepository extends JpaRepository<GameEntity, UUID> {
   @Query(value = "DELETE FROM game WHERE code = :roomCode", nativeQuery = true)
   void deleteByCode(@Param("roomCode") String roomCode);
 
+  /**
+   * Finds the game that was started and has not finished.
+   *
+   * @return the ongoing game, empty if there is none
+   */
   Optional<GameEntity> findActive();
+
+  /**
+   * Lists finished games, the most recently started first, or upcoming ones, the newest first.
+   *
+   * @param search part of the room code, empty for all
+   * @param finished whether to list finished or upcoming games
+   * @param pageable requested page
+   * @return matching games, with the number of their teams and picked albums
+   */
+  Page<GamePreview> findPage(String search, boolean finished, Pageable pageable);
 }

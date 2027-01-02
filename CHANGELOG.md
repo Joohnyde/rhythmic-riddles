@@ -23,6 +23,12 @@ published release version from the development source version.
 - Added `/api/v1/albums` for creating, viewing, editing and deleting albums. Songs of a deleted album still play in games that already scheduled them.
 - Added `GET /api/v1/albums` and `GET /api/v1/songs`, which return pages of a searchable list. Album details contain the first page of the songs in the album. Albums can be filtered by a song they do or do not contain, and songs by album.
 - Added `PATCH /api/v1/tracks` for adding songs to albums, changing their custom answers and removing them in one request.
+- Added `/api/v1/games` operations for listing, viewing, editing and deleting games, and for adding and removing their albums.
+
+### Changed
+
+- **Breaking:** `POST /api/v1/games` now creates an upcoming game.
+- Existing databases need `db_01_create_schema.sql` and `db_04_add_runtime_invariants.sql` to be run again.
 
 ## [0.3.0] - UI Overhaul Release - 2026-12-25
 

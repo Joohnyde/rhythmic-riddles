@@ -252,9 +252,10 @@ An album contains a song at most once, so there is only one row per album and so
 Adding a removed song again restores its row. Every track change also updates `changed_at` of its album
 and song.
 
-Changes of songs, albums and tracks run one at a time. Each of them first acquires the same PostgreSQL
-advisory lock through `SongRepository.lockCatalog()` and holds it until its transaction ends. Reads and gameplay
-do not use this lock.
+Changes of songs, albums and tracks run one at a time, together with adding albums to existing games.
+Each of them first acquires the same PostgreSQL advisory lock through
+`SongRepository.lockCatalog()` and holds it until its transaction ends. Reads, creating games and
+gameplay do not use this lock.
 
 Indexes:
 
@@ -263,21 +264,24 @@ Indexes:
 
 ### `game`
 
-**Purpose:** A game session.
+**Purpose:** A game session, from its preparation to its end.
 
 Columns:
 
 - `id (uuid, PK)`
-- `date (timestamp, required)`
-- `stage (int, required, default 0)` — game state/stage machine
+- `date (timestamp, optional)` — start of the game. 'Null' exactly for games that were not started
+- `stage (int, required, default -1)` — game state/stage machine: -1 upcoming, 0 to 2 ongoing, 3 finished
 - `max_songs (int, required, default 10)`
 - `max_albums (int, required, default 10)`
 - `code (varchar(4), required)` — join code
 - `password_hash (varchar(128), optional)` — optional admin/operator password (TODO)
+- `created_at (timestamp, optional)` — 'Null' for games created before it was tracked
+- `finished_at (timestamp, optional)` — when the game reached stage 3. 'Null' before that or if it was not tracked
 
 Indexes:
 
-- `index_game_code` on `code` (with `deduplicate_items=true`)
+- `uq_game_code (code)`, unique
+- `idx_game_active_date (date desc)`, without finished games
 
 ### `team`
 
@@ -307,6 +311,11 @@ Columns:
 - `picked_by_team_id (uuid, FK → team.id, optional)` — which team picked it. 'Null' means it was picked by an admin
 - `ordinal_number (int, optional)` — Order in which albums were picked. 'Null' means unpicked
 - `is_done (boolean, optional)` — completion state
+
+Indexes:
+
+- `uq_category_game_album (game_id, album_id)`, unique
+- `uq_category_game_ordinal (game_id, ordinal_number)`, unique for picked albums
 
 ### `schedule`
 
@@ -471,7 +480,8 @@ To avoid inserting a child before its parent (FK violations), this script insert
 **Purpose:**
 
 - adds database-level invariants required by concurrent runtime operations;
-- prevents duplicate category ordinals within a game;
+- prevents duplicate category ordinals and albums within a game;
+- requires a start date for exactly the games that were started;
 - permits at most one unresolved team interrupt per schedule;
 - constrains game stage values and requires positive song/album limits.
 

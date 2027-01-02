@@ -76,7 +76,8 @@ Input exists but is invalid:
 
 ### E003 — Wrong game-state (409)
 
-Operation is called in the wrong stage or illegal progression.
+Operation is called in the wrong stage or illegal progression. This includes changing a game that was
+already started.
 
 ### E004 — App not reachable (503)
 

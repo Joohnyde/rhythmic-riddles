@@ -21,6 +21,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlTransient;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -35,7 +36,8 @@ import java.util.stream.Collectors;
   @NamedQuery(name = "GameEntity.findAll", query = "SELECT g FROM GameEntity g"),
   @NamedQuery(
       name = "GameEntity.findActive",
-      query = "SELECT g FROM GameEntity g WHERE g.stage != 3 ORDER BY g.date DESC LIMIT 1"),
+      query =
+          "SELECT g FROM GameEntity g WHERE g.stage BETWEEN 0 AND 2 ORDER BY g.date DESC LIMIT 1"),
   @NamedQuery(
       name = "GameEntity.findByDate",
       query = "SELECT g FROM GameEntity g WHERE g.date = :date"),
@@ -53,7 +55,30 @@ import java.util.stream.Collectors;
       query = "SELECT g FROM GameEntity g WHERE g.code = :roomCode"),
   @NamedQuery(
       name = "GameEntity.findByPasswordHash",
-      query = "SELECT g FROM GameEntity g WHERE g.passwordHash = :passwordHash")
+      query = "SELECT g FROM GameEntity g WHERE g.passwordHash = :passwordHash"),
+  @NamedQuery(
+      name = "GameEntity.findPage",
+      query =
+          """
+          SELECT NEW com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview(
+              g.code,
+              g.date,
+              (SELECT COUNT(t)
+               FROM   TeamEntity t
+               WHERE  t.gameId = g),
+              g.maxSongs,
+              g.maxAlbums,
+              (SELECT COUNT(c)
+               FROM   CategoryEntity c
+               WHERE  c.gameId = g
+                 AND c.ordinalNumber IS NOT NULL))
+          FROM   GameEntity g
+          WHERE  g.stage = CASE WHEN :finished = true THEN 3 ELSE -1 END
+            AND LOCATE(LOWER(:search), LOWER(g.code)) > 0
+          ORDER  BY g.date DESC,
+                    g.createdAt DESC,
+                    g.id ASC
+          """)
 })
 public class GameEntity implements Serializable {
 
@@ -66,14 +91,20 @@ public class GameEntity implements Serializable {
   @Column(name = "id")
   private UUID id;
 
-  @Basic(optional = false)
-  @NotNull
+  // Start of the game, null until then
   @Column(name = "date")
   private LocalDateTime date;
 
+  @Column(name = "created_at")
+  private LocalDateTime createdAt;
+
+  @Column(name = "finished_at")
+  private LocalDateTime finishedAt;
+
+  // -1 until the game is started
   @Basic(optional = false)
   @Column(name = "stage")
-  private int stage = 0;
+  private int stage = -1;
 
   @Basic(optional = false)
   @Column(name = "max_songs")
@@ -95,7 +126,7 @@ public class GameEntity implements Serializable {
   private List<TeamEntity> teamList;
 
   @OneToMany(cascade = CascadeType.ALL, mappedBy = "gameId")
-  private List<CategoryEntity> categoryList;
+  private List<CategoryEntity> categoryList = new ArrayList<>();
 
   public GameEntity() {}
 
@@ -113,7 +144,7 @@ public class GameEntity implements Serializable {
 
   public GameEntity(CreateGameRequest cgr) {
     this.id = UUID.randomUUID();
-    this.date = LocalDateTime.now();
+    this.createdAt = LocalDateTime.now();
 
     if (cgr.maxAlbums() != null) {
       this.maxAlbums = cgr.maxAlbums();
@@ -131,7 +162,8 @@ public class GameEntity implements Serializable {
 
   public GameEntity(E2eGameFixtureRequest gameFixture) {
     this.id = gameFixture.id();
-    this.date = LocalDateTime.now();
+    this.createdAt = LocalDateTime.now();
+    this.date = this.createdAt;
     this.maxAlbums = gameFixture.maxAlbums();
     this.maxSongs = gameFixture.maxSongs();
     this.stage = gameFixture.stage();
@@ -152,6 +184,22 @@ public class GameEntity implements Serializable {
 
   public void setDate(LocalDateTime date) {
     this.date = date;
+  }
+
+  public LocalDateTime getCreatedAt() {
+    return createdAt;
+  }
+
+  public void setCreatedAt(LocalDateTime createdAt) {
+    this.createdAt = createdAt;
+  }
+
+  public LocalDateTime getFinishedAt() {
+    return finishedAt;
+  }
+
+  public void setFinishedAt(LocalDateTime finishedAt) {
+    this.finishedAt = finishedAt;
   }
 
   public int getStage() {

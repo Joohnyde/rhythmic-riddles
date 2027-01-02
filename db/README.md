@@ -21,7 +21,8 @@ for older databases that have the table but not the invariant.
 
 `db_04_add_runtime_invariants.sql` owns the additional runtime invariants that were introduced separately during the Foundation milestone, such as:
 
-- unique picked-category ordinals within one game;
+- unique picked-category ordinals and albums within one game;
+- a start date for exactly the games that were started;
 - at most one unresolved team answer for one schedule while still allowing nested system interrupts;
 - scalar game-state checks such as valid stage and positive configured limits.
 
@@ -52,6 +53,15 @@ marker, apply `db_04` manually before starting a backend expecting the new colum
 `album`, `song` and `track` have a `deleted` flag, and `album` and `song` a `changed_at` time.
 `db_01` adds these columns to fresh and existing databases. If an existing packaged database has the
 run-once initialization marker, apply `db_01` manually before starting a backend that expects them.
+
+## Game lifecycle
+
+`game.stage` is -1 until the game is started, 0 to 2 while it is ongoing and 3 once it has finished. `date`
+is the start and empty before it.
+
+If an existing packaged database has the run-once initialization
+marker, apply `db_01` and then `db_04` manually before starting a backend that expects this. `db_04` fails
+if a game contains the same album twice, so remove the duplicate categories first.
 
 ## Unique tracks
 

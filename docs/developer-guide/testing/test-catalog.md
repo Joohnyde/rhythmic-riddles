@@ -254,6 +254,7 @@ apps/backend/src/test/java/com/cevapinxile/cestereg/core/service/integration
 Current service suites:
 
 - `GameLifecycleIntegrationTest`
+- `GameManagementIntegrationTest`
 - `GameRecoveryIntegrationTest`
 - `GameStateAtomicityIntegrationTest`
 - `InterruptInvariantIntegrationTest`

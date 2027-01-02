@@ -45,6 +45,10 @@ import java.util.UUID;
           ORDER BY c.id
           """),
   @NamedQuery(
+      name = "CategoryEntity.isAssigned",
+      query =
+          "SELECT COUNT(c) > 0 FROM CategoryEntity c WHERE c.gameId.id = :gameId AND c.albumId.id = :albumId"),
+  @NamedQuery(
       name = "CategoryEntity.findNextId",
       query =
           "SELECT COALESCE(MAX(c.ordinalNumber), 0)+1 FROM CategoryEntity c WHERE c.gameId.id = :gameId"),
@@ -95,6 +99,12 @@ public class CategoryEntity implements Serializable {
 
   public CategoryEntity(UUID id) {
     this.id = id;
+  }
+
+  public CategoryEntity(AlbumEntity albumId, GameEntity gameId) {
+    this.id = UUID.randomUUID();
+    this.albumId = albumId;
+    this.gameId = gameId;
   }
 
   public CategoryEntity(E2eGameFixtureRequest.Category categoryFixture, GameEntity newGame) {

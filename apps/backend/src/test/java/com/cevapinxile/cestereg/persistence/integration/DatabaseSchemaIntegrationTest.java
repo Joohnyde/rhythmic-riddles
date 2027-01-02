@@ -36,7 +36,7 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
         EmbeddedPostgresTestDatabase.initializerScripts());
 
     assertEquals(
-        2,
+        3,
         jdbc.queryForObject(
             """
             SELECT COUNT(*)
@@ -44,17 +44,18 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
             WHERE schemaname = 'public'
               AND indexname IN (
                 'uq_category_game_ordinal',
+                'uq_category_game_album',
                 'uq_interrupt_schedule_active_team'
               )
             """,
             Integer.class));
     assertEquals(
-        2,
+        3,
         jdbc.queryForObject(
             """
             SELECT COUNT(*)
             FROM pg_constraint
-            WHERE conname IN ('ck_game_stage', 'ck_game_positive_limits')
+            WHERE conname IN ('ck_game_stage', 'ck_game_positive_limits', 'ck_game_started_date')
             """,
             Integer.class));
   }
@@ -183,6 +184,26 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
     fixture.game("DUPE", 0, 3, 2);
 
     assertThrows(DataIntegrityViolationException.class, () -> fixture.game("DUPE", 0, 3, 2));
+  }
+
+  @Test
+  void databaseRejectsSameAlbumTwiceInOneGame() {
+    final UUID gameId = fixture.upcomingGame("UPCO", 3, 2);
+    final UUID albumId = fixture.album("Album");
+    fixture.category(gameId, albumId, null, null, null);
+
+    assertThrows(
+        DataIntegrityViolationException.class,
+        () -> fixture.category(gameId, albumId, null, null, null));
+  }
+
+  @Test
+  void databaseRejectsOngoingGameWithoutStart() {
+    final UUID gameId = fixture.upcomingGame("UPCO", 3, 2);
+
+    assertThrows(
+        DataIntegrityViolationException.class,
+        () -> jdbc.update("UPDATE game SET stage = 0 WHERE id = ?", gameId));
   }
 
   private void executeProductionSql(final String fileName) {
