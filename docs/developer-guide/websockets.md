@@ -25,7 +25,7 @@ ws://localhost:8080/ws/1AKKU
 
 The backend rejects the handshake if:
 
-- the room does not exist
+- the room does not exist or its game was not started
 - the position is not `0` or `1`
 - the same room already has an active socket for that position
 

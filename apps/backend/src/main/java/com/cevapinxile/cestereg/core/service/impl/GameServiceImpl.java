@@ -39,6 +39,7 @@ import com.cevapinxile.cestereg.persistence.repository.AlbumRepository;
 import com.cevapinxile.cestereg.persistence.repository.CategoryRepository;
 import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
+import com.cevapinxile.cestereg.persistence.repository.SongRepository;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -69,6 +70,8 @@ public class GameServiceImpl implements GameService {
   @Autowired private GameRepository gameRepository;
 
   @Autowired private AlbumRepository albumRepository;
+
+  @Autowired private SongRepository songRepository;
 
   @Autowired private CategoryRepository categoryRepository;
 
@@ -140,6 +143,15 @@ public class GameServiceImpl implements GameService {
     return toDetails(gameRepository.findByCode(roomCode, null));
   }
 
+  @Override
+  public Optional<GameDetailsResponse> getCurrentGame() throws DerivedException {
+    final Optional<GameEntity> maybeGame = gameRepository.findActive();
+    if (maybeGame.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(toDetails(maybeGame.get()));
+  }
+
   private GameDetailsResponse toDetails(final GameEntity game) throws DerivedException {
     /* Reading the scores caches the teams of the room, so they must not change anymore.
     Teams can only be added and removed in the lobby. */
@@ -153,7 +165,8 @@ public class GameServiceImpl implements GameService {
         game.getFinishedAt(),
         game.getMaxSongs(),
         new GameAlbums(game.getMaxAlbums(), categoryRepository.findByGameId(game.getId())),
-        scores);
+        scores,
+        game.getStage() == -1 ? findStartProblem(game).orElse(null) : null);
   }
 
   @Override
@@ -180,6 +193,43 @@ public class GameServiceImpl implements GameService {
     gameRepository.findByCode(roomCode, -1);
     gameRepository.deleteByCode(roomCode);
     LOG.info("Deleted game {}", roomCode);
+  }
+
+  @Override
+  @Transactional(rollbackOn = DerivedException.class)
+  public void startGame(final String roomCode) throws DerivedException {
+    RoomLocks.tryLock(gameRepository, roomCode);
+    // Lets only one game start at a time and keeps its albums from changing while they are checked
+    songRepository.lockCatalog();
+    final GameEntity game = gameRepository.findByCode(roomCode, -1);
+    final Optional<GameEntity> ongoingGame = gameRepository.findActive();
+    if (ongoingGame.isPresent()) {
+      throw new WrongGameStateException(
+          "Game with code " + ongoingGame.get().getCode() + " has to finish first");
+    }
+    final Optional<String> startProblem = findStartProblem(game);
+    if (startProblem.isPresent()) {
+      throw new InvalidArgumentException(startProblem.get());
+    }
+    game.setDate(LocalDateTime.now());
+    game.setStage(0);
+    gameRepository.saveAndFlush(game);
+    LOG.info("Started game {}", roomCode);
+  }
+
+  /* Any assigned album can be picked, so all of them need enough songs. */
+  private Optional<String> findStartProblem(final GameEntity game) {
+    final long albumCount = categoryRepository.countAssigned(game.getId());
+    if (albumCount < game.getMaxAlbums()) {
+      return Optional.of(
+          "The game has " + albumCount + " albums but needs at least " + game.getMaxAlbums());
+    }
+    final List<UUID> shortAlbums =
+        categoryRepository.findAlbumsWithTooFewSongs(game.getId(), game.getMaxSongs());
+    if (!shortAlbums.isEmpty()) {
+      return Optional.of("Albums with less than " + game.getMaxSongs() + " songs: " + shortAlbums);
+    }
+    return Optional.empty();
   }
 
   /**

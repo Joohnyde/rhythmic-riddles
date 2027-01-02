@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -27,6 +28,7 @@ import com.cevapinxile.cestereg.api.support.ControllerTestSupport;
 import com.cevapinxile.cestereg.core.service.GameService;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -506,15 +508,39 @@ class GameControllerTest extends ControllerTestSupport {
     }
 
     @Test
+    void getCurrentGameIsNotTreatedAsRoomCode() throws Exception {
+      when(gameService.getCurrentGame()).thenReturn(Optional.empty());
+
+      mockMvc.perform(get("/api/v1/games/current")).andExpect(status().isNoContent());
+
+      verify(gameService).getCurrentGame();
+      verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     void gameChangesReturnNoContent() throws Exception {
       mockMvc
           .perform(
               patch("/api/v1/games/AKKU").contentType(APPLICATION_JSON).content("{\"maxSongs\":5}"))
           .andExpect(status().isNoContent());
+      mockMvc.perform(post("/api/v1/games/AKKU/start")).andExpect(status().isNoContent());
       mockMvc.perform(delete("/api/v1/games/AKKU")).andExpect(status().isNoContent());
 
       verify(gameService).updateGame("AKKU", new UpdateGameRequest(5, null));
+      verify(gameService).startGame("AKKU");
       verify(gameService).deleteGame("AKKU");
+    }
+
+    @Test
+    void startGameMapsDerivedException() throws Exception {
+      doThrow(derived(409, "003", "Wrong game-state", "Game with code NORR has to finish first"))
+          .when(gameService)
+          .startGame("AKKU");
+
+      mockMvc
+          .perform(post("/api/v1/games/AKKU/start"))
+          .andExpect(status().isConflict())
+          .andExpect(jsonPath("$.error").value("E003 - Wrong game-state"));
     }
   }
 }

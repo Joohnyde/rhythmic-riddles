@@ -104,9 +104,9 @@ public class E2eGameFixtureServiceImpl implements E2eGameFixtureService {
             .orElseThrow(() ->
                 new E2eGameFixtureValidationException(
                     java.util.List.of("room must exist before attaching a catalog")));
-    if (game.getStage() != 0) {
+    if (game.getStage() != -1) {
       throw new E2eGameFixtureValidationException(
-          java.util.List.of("catalog can only be attached while the room is in the lobby"));
+          java.util.List.of("catalog can only be attached before the game is started"));
     }
     if (request.categories().size() < game.getMaxAlbums()) {
       throw new E2eGameFixtureValidationException(

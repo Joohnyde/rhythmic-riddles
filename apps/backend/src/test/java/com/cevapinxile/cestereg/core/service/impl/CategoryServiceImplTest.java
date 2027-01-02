@@ -739,7 +739,9 @@ public class CategoryServiceImplTest {
     }
 
     private TrackEntity track() {
-      return new TrackEntity(UUID.randomUUID());
+      final TrackEntity track = new TrackEntity(UUID.randomUUID());
+      track.setSongId(new SongEntity(UUID.randomUUID()));
+      return track;
     }
   }
 

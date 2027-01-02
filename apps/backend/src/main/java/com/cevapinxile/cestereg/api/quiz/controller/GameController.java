@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +57,7 @@ public class GameController {
       summary = "Create a new game",
       description =
 """
-Creates a new game in the database.
+Creates a new game in the database. It has to be started before Admin and TV can join it.
 
 Workflow:
 - Performs sanity checks on provided game parameters (maxSongs, maxAlbums and albumIds). All of them are optional.
@@ -275,6 +276,47 @@ Notes:
   }
 
   @Operation(
+      summary = "Get the ongoing game",
+      description =
+"""
+Returns the details of the game that was started and has not finished.
+""")
+  @ApiResponses({
+    @ApiResponse(
+        responseCode = "200",
+        description = "Details of the ongoing game.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = GameDetailsResponse.class))),
+    @ApiResponse(responseCode = "204", description = "No game is ongoing.", content = @Content),
+    @ApiResponse(
+        responseCode = "500",
+        description = "Unexpected internal server error.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E999 - Internal Server Error\","
+                                + "\"message\":\"Unexpected internal error.\"}")))
+  })
+  @GetMapping("/current")
+  public ResponseEntity<?> getCurrentGame() {
+    try {
+      final Optional<GameDetailsResponse> maybeGame = gameService.getCurrentGame();
+      if (maybeGame.isEmpty()) {
+        return ResponseEntity.noContent().build();
+      }
+      return ResponseEntity.ok(maybeGame.get());
+    } catch (Exception ex) {
+      return handleApiException(LOG, ex);
+    }
+  }
+
+  @Operation(
       summary = "Get game details",
       description =
 """
@@ -284,6 +326,7 @@ Notes:
 - `stage` is -1 before the start, 0 to 2 while the game is ongoing and 3 once it has finished.
 - `albums.picked` is in the order the albums were picked. The `id` of an album is its category ID, `image` its album ID.
 - `scores` is empty until the lobby closes.
+- `startProblem` tells why the configuration does not allow a start, and is null if it does or the game has started.
 - `createdAt` and `finishedAt` are null for games from before they were tracked.
 """)
   @ApiResponses({
@@ -473,6 +516,90 @@ Deletes a game that has not been started. Its albums are kept in the library.
   public ResponseEntity<?> deleteGame(@RoomCodePath @PathVariable final String roomCode) {
     try {
       gameService.deleteGame(roomCode);
+      return ResponseEntity.noContent().build();
+    } catch (Exception ex) {
+      return handleApiException(LOG, ex);
+    }
+  }
+
+  @Operation(
+      summary = "Start a game",
+      description =
+"""
+Opens the lobby (stage 0) of a prepared game.
+
+Workflow:
+- Validates that the game has not been started and that no other game is ongoing.
+- Validates that the game has at least maxAlbums albums and each of them at least maxSongs songs.
+- Sets the start time and moves the game to stage 0, so that Admin and TV can connect.
+""")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Game started.", content = @Content),
+    @ApiResponse(
+        responseCode = "404",
+        description = "The game does not exist.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E001 - Invalid referenced object\","
+                                + "\"message\":\"Game with code AKKU does not exist\"}"))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "The game has already been started or another game is ongoing.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E003 - Wrong game-state\","
+                                + "\"message\":\"Game with code AKKU has to finish first\"}"))),
+    @ApiResponse(
+        responseCode = "422",
+        description = "The game has too few albums or an album has too few songs.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E002 - Malformed argument\","
+                                + "\"message\":\"The game has 2 albums but needs at least 3\"}"))),
+    @ApiResponse(
+        responseCode = "423",
+        description = "Another request is already changing this game.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E010 - Room busy\","
+                                + "\"message\":\"Another request is already changing game AKKU.\"}"))),
+    @ApiResponse(
+        responseCode = "500",
+        description = "Unexpected internal server error.",
+        content =
+            @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ErrorResponse.class),
+                examples =
+                    @ExampleObject(
+                        value =
+                            "{\"error\":\"E999 - Internal Server Error\","
+                                + "\"message\":\"Unexpected internal error.\"}")))
+  })
+  @PostMapping("/{roomCode}/start")
+  public ResponseEntity<?> startGame(@RoomCodePath @PathVariable final String roomCode) {
+    try {
+      gameService.startGame(roomCode);
       return ResponseEntity.noContent().build();
     } catch (Exception ex) {
       return handleApiException(LOG, ex);

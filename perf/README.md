@@ -25,9 +25,13 @@ export BASE_URL=http://127.0.0.1:8080
 export WS_URL=ws://127.0.0.1:8080
 ```
 
-Defaults follow the current production contract used by `scripts/prod/package-smoke.mjs`: `POST /api/v1/games` creates a room and WebSocket clients connect under `/ws/<client><ROOM>`. Admin client id defaults to `0`; TV client id defaults to `1`. Override `ADMIN_CLIENT` / `TV_CLIENT` if that protocol contract changes.
+Defaults follow the current production contract used by `scripts/prod/package-smoke.mjs`: `POST /api/v1/games` creates a room, `POST /api/v1/games/{roomCode}/start` opens it and WebSocket clients connect under `/ws/<client><ROOM>`. Admin client id defaults to `0`; TV client id defaults to `1`. Override `ADMIN_CLIENT` / `TV_CLIENT` if that protocol contract changes.
 
 ## Scenarios
+
+Only one game can be ongoing per installation, so all scenarios use the same room: the ongoing one, or a new one
+with albums of the library. They run with one virtual user by default, because a room accepts only one Admin and one
+TV. Results are not comparable with baselines from before this limit, which used several rooms.
 
 ### 1. Protocol smoke
 
@@ -39,22 +43,22 @@ k6 run perf/k6/smoke.js
 
 This is deliberately small enough for local harness verification. It may be run in CI later only if proven fast and stable; it is not part of the current PR qualification.
 
-### 2. Concurrent rooms + reconnect churn
+### 2. Reconnect churn
 
-Creates several rooms in parallel and repeatedly disconnects/reconnects Admin and TV clients. It records WebSocket connection failures, messages and connection-to-welcome propagation latency.
+Repeatedly disconnects/reconnects Admin and TV clients. It records WebSocket connection failures, messages and connection-to-welcome propagation latency.
 
 ```bash
-ROOMS=4 RECONNECTS=3 k6 run perf/k6/websocket-load.js
+RECONNECTS=3 k6 run perf/k6/websocket-load.js
 ```
 
-Increase room count only as a declared workload change. Do not silently change it between release-to-release comparisons.
+Increase the reconnect count only as a declared workload change. Do not silently change it between release-to-release comparisons.
 
 ### 3. Repeated lifecycle + action burst
 
-Creates repeated games across multiple VUs and opens real Admin/TV sockets. Without an action payload it is a lifecycle/reconnection test:
+Repeatedly opens real Admin/TV sockets in the ongoing game. Without an action payload it is a lifecycle/reconnection test:
 
 ```bash
-VUS=2 ITERATIONS=2 GAMES_PER_VU=5 k6 run perf/k6/lifecycle.js
+GAMES_PER_VU=5 k6 run perf/k6/lifecycle.js
 ```
 
 For a **real supported Admin action burst**, pass the exact production WebSocket frame and the TV frame type that proves propagation. This is intentionally configuration rather than a fixture-only hard-code, because the application protocol evolves independently of the load harness:

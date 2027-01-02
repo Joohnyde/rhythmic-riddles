@@ -4,15 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import com.cevapinxile.cestereg.api.quiz.dto.request.AlbumIdRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.request.CreateGameRequest;
+import com.cevapinxile.cestereg.api.quiz.dto.request.CreateTeamRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.request.UpdateGameRequest;
 import com.cevapinxile.cestereg.api.quiz.dto.response.CategorySimple;
 import com.cevapinxile.cestereg.api.quiz.dto.response.GameDetailsResponse;
 import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
+import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.common.exception.InvalidArgumentException;
 import com.cevapinxile.cestereg.common.exception.InvalidReferencedObjectException;
 import com.cevapinxile.cestereg.common.exception.MissingArgumentException;
@@ -21,6 +24,7 @@ import com.cevapinxile.cestereg.core.gateway.BroadcastGateway;
 import com.cevapinxile.cestereg.core.gateway.PresenceGateway;
 import com.cevapinxile.cestereg.core.service.CategoryService;
 import com.cevapinxile.cestereg.core.service.GameService;
+import com.cevapinxile.cestereg.core.service.TeamService;
 import com.cevapinxile.cestereg.core.service.impl.CategoryServiceImpl;
 import com.cevapinxile.cestereg.core.service.impl.GameServiceImpl;
 import com.cevapinxile.cestereg.core.service.impl.InterruptServiceImpl;
@@ -30,8 +34,18 @@ import com.cevapinxile.cestereg.persistence.integration.support.FixedTestClockCo
 import com.cevapinxile.cestereg.persistence.integration.support.PostgresJpaIntegrationTest;
 import com.cevapinxile.cestereg.persistence.integration.support.QuizPersistenceFixture;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,6 +70,7 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
 
   @Autowired private GameService gameService;
   @Autowired private CategoryService categoryService;
+  @Autowired private TeamService teamService;
   @Autowired private JdbcTemplate jdbc;
 
   @MockitoBean private BroadcastGateway broadcastGateway;
@@ -90,6 +105,7 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
     assertEquals(List.of(albumId.toString()), images(game.albums().notPicked()));
     assertEquals(List.of(), game.albums().picked());
     assertEquals(List.of(), game.scores());
+    assertEquals("The game has 1 albums but needs at least 3", game.startProblem());
   }
 
   @Test
@@ -136,6 +152,7 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
 
     assertEquals(List.of(first.toString(), second.toString()), images(game.albums().picked()));
     assertEquals(List.of(unpicked.toString()), images(game.albums().notPicked()));
+    assertNull(game.startProblem());
   }
 
   @Test
@@ -200,6 +217,7 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
       assertThrows(
           WrongGameStateException.class,
           () -> categoryService.removeCategory(categoryId, roomCode));
+      assertThrows(WrongGameStateException.class, () -> gameService.startGame(roomCode));
       assertThrows(WrongGameStateException.class, () -> gameService.deleteGame(roomCode));
       assertEquals(1, categoryCount(gameId));
     }
@@ -215,6 +233,153 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
     assertEquals(0, categoryCount(gameId));
     assertThrows(InvalidReferencedObjectException.class, () -> gameService.getGameDetails("UPCO"));
     assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM album", Integer.class));
+  }
+
+  @Test
+  void gameStartsOnlyWithEnoughAlbumsAndActiveSongs() throws Exception {
+    final UUID gameId = fixture.upcomingGame("UPCO", 2, 2);
+    fixture.category(gameId, album("Full", 2), null, null, null);
+
+    assertThrows(InvalidArgumentException.class, () -> gameService.startGame("UPCO"));
+
+    final UUID shortAlbum = album("Short", 1);
+    fixture.category(gameId, shortAlbum, null, null, null);
+    final UUID deletedTrack = fixture.track(shortAlbum, song("Deleted"), null);
+    jdbc.update("UPDATE track SET deleted = true WHERE id = ?", deletedTrack);
+
+    assertThrows(InvalidArgumentException.class, () -> gameService.startGame("UPCO"));
+    assertEquals(
+        "Albums with less than 2 songs: [" + shortAlbum + "]",
+        gameService.getGameDetails("UPCO").startProblem());
+
+    jdbc.update("UPDATE track SET deleted = false WHERE id = ?", deletedTrack);
+    assertNull(gameService.getGameDetails("UPCO").startProblem());
+    gameService.startGame("UPCO");
+
+    final GameDetailsResponse game = gameService.getCurrentGame().orElseThrow();
+    assertEquals("UPCO", game.code());
+    assertEquals(0, game.stage());
+    assertNotNull(game.startedAt());
+    assertEquals("lobby", gameService.contextFetch("UPCO").get("stage"));
+  }
+
+  @Test
+  void finishedGameLetsTheNextOneStart() throws Exception {
+    final UUID albumId = album("Album", 1);
+    upcomingGame("FRST", albumId);
+    upcomingGame("SCND", albumId);
+    gameService.startGame("FRST");
+
+    assertThrows(WrongGameStateException.class, () -> gameService.startGame("SCND"));
+
+    // The last song of the last album is over
+    jdbc.update("UPDATE game SET stage = 2 WHERE code = 'FRST'");
+    gameService.changeStage(3, "FRST");
+
+    assertNotNull(gameService.getGameDetails("FRST").finishedAt());
+    assertEquals(Optional.empty(), gameService.getCurrentGame());
+    gameService.startGame("SCND");
+    assertEquals("SCND", gameService.getCurrentGame().orElseThrow().code());
+  }
+
+  @Test
+  void detailsInTheLobbyDoNotHideLaterTeamsFromTheScores() throws Exception {
+    upcomingGame("UPCO", album("Album", 1));
+    gameService.getGameDetails("UPCO");
+    gameService.startGame("UPCO");
+    gameService.getGameDetails("UPCO");
+    teamService.createTeam(new CreateTeamRequest("Team", "1671", "team.png"), "UPCO");
+    gameService.changeStage(1, "UPCO");
+
+    assertEquals(1, ((List<?>) gameService.getGameDetails("UPCO").scores()).size());
+  }
+
+  @Test
+  void songsThatWereNotPlayedInTheGameAreScheduledFirst() throws Exception {
+    final List<UUID> songs = new ArrayList<>();
+    for (int i = 0; i < 6; i++) {
+      songs.add(song("Song " + i));
+    }
+    final UUID gameId = fixture.game("AKKU", 1, 3, 2);
+    final UUID firstAlbum = fixture.album("First");
+    final UUID firstCategory = fixture.category(gameId, firstAlbum, null, 1, true);
+    for (int i = 0; i < 4; i++) {
+      fixture.schedule(
+          firstCategory,
+          fixture.track(firstAlbum, songs.get(i), null),
+          i + 1,
+          LocalDateTime.of(2026, 1, 1, 12, i),
+          LocalDateTime.of(2026, 1, 1, 12, i, 30));
+    }
+    // The same songs have other tracks here
+    final UUID secondAlbum = fixture.album("Second");
+    for (final UUID songId : songs) {
+      fixture.track(secondAlbum, songId, null);
+    }
+    final UUID secondCategory = fixture.category(gameId, secondAlbum, null, 2, false);
+
+    categoryService.startCategory(secondCategory, "AKKU");
+
+    final List<UUID> scheduled =
+        jdbc.queryForList(
+            """
+            SELECT t.song_id
+            FROM   schedule s
+                   JOIN track t ON t.id = s.track_id
+            WHERE  s.category_id = ?
+            ORDER  BY s.ordinal_number
+            """,
+            UUID.class,
+            secondCategory);
+    assertEquals(3, new HashSet<>(scheduled).size());
+    assertEquals(Set.copyOf(songs.subList(4, 6)), Set.copyOf(scheduled.subList(0, 2)));
+    assertTrue(songs.subList(0, 4).contains(scheduled.getLast()));
+  }
+
+  @Test
+  void simultaneousStartsOpenExactlyOneLobby() throws Exception {
+    for (int round = 0; round < 12; round++) {
+      DatabaseTestCleaner.clear(jdbc);
+      final UUID albumId = album("Album", 1);
+      upcomingGame("FRST", albumId);
+      upcomingGame("SCND", albumId);
+
+      assertEquals(
+          1,
+          successCount(
+              () -> gameService.startGame("FRST"),
+              () -> gameService.startGame("SCND"),
+              () -> gameService.startGame("FRST"),
+              () -> gameService.startGame("SCND")));
+      assertEquals(
+          1, jdbc.queryForObject("SELECT COUNT(*) FROM game WHERE stage = 0", Integer.class));
+    }
+  }
+
+  private int successCount(final Start... starts) throws Exception {
+    final CyclicBarrier barrier = new CyclicBarrier(starts.length);
+    final ExecutorService executor = Executors.newFixedThreadPool(starts.length);
+    try {
+      final List<Callable<Boolean>> calls = new ArrayList<>();
+      for (final Start start : starts) {
+        calls.add(() -> {
+          barrier.await(10, TimeUnit.SECONDS);
+          try {
+            start.run();
+            return true;
+          } catch (final DerivedException expected) {
+            return false;
+          }
+        });
+      }
+      int successes = 0;
+      for (final Future<Boolean> result : executor.invokeAll(calls, 30, TimeUnit.SECONDS)) {
+        successes += result.get() ? 1 : 0;
+      }
+      return successes;
+    } finally {
+      executor.shutdownNow();
+    }
   }
 
   private UUID upcomingGame(final String roomCode, final UUID albumId) {
@@ -242,5 +407,10 @@ class GameManagementIntegrationTest extends PostgresJpaIntegrationTest {
   private int categoryCount(final UUID gameId) {
     return jdbc.queryForObject(
         "SELECT COUNT(*) FROM category WHERE game_id = ?", Integer.class, gameId);
+  }
+
+  @FunctionalInterface
+  private interface Start {
+    void run() throws DerivedException;
   }
 }

@@ -45,9 +45,26 @@ import java.util.UUID;
           ORDER BY c.id
           """),
   @NamedQuery(
+      name = "CategoryEntity.countAssigned",
+      query = "SELECT COUNT(c) FROM CategoryEntity c WHERE c.gameId.id = :gameId"),
+  @NamedQuery(
       name = "CategoryEntity.isAssigned",
       query =
           "SELECT COUNT(c) > 0 FROM CategoryEntity c WHERE c.gameId.id = :gameId AND c.albumId.id = :albumId"),
+  @NamedQuery(
+      name = "CategoryEntity.findAlbumsWithTooFewSongs",
+      query =
+          """
+          SELECT c.albumId.id
+          FROM   CategoryEntity c
+          WHERE  c.gameId.id = :gameId
+            AND (SELECT COUNT(t)
+                 FROM   TrackEntity t
+                 WHERE  t.albumId = c.albumId
+                   AND t.deleted = false
+                   AND t.songId.deleted = false) < :maxSongs
+          ORDER  BY c.id
+          """),
   @NamedQuery(
       name = "CategoryEntity.findNextId",
       query =

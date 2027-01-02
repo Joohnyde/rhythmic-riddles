@@ -91,7 +91,7 @@ class PlaybackDelayRepositoryIntegrationTest extends PostgresJpaIntegrationTest 
     final UUID otherAlbum = fixture.album("Second delay album");
     final UUID otherSong = fixture.song("Artist", "Second", 20.0, 8.0);
     final UUID otherTrack = fixture.track(otherAlbum, otherSong, null);
-    final UUID otherGame = fixture.game("PDL2", 2, 2, 1);
+    final UUID otherGame = fixture.game("PDL2", 3, 2, 1);
     final UUID otherTeam = fixture.team(otherGame, "Second team", "other.png");
     final UUID otherCategory = fixture.category(otherGame, otherAlbum, otherTeam, 1, false);
     final UUID otherSchedule = fixture.schedule(otherCategory, otherTrack, 1, START, null);

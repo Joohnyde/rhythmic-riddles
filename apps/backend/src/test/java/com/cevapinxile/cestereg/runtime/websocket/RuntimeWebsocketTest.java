@@ -68,8 +68,7 @@ public class RuntimeWebsocketTest {
 
     @Test
     void beforeHandshakeAcceptsKnownRoomAndStoresAttributes() {
-      when(gameRepository.findByCode("AKKU"))
-          .thenReturn(Optional.of(new GameEntity(UUID.randomUUID())));
+      when(gameRepository.findByCode("AKKU")).thenReturn(Optional.of(game(0)));
 
       final Map<String, Object> attributes = new HashMap<>();
       final boolean accepted =
@@ -99,9 +98,22 @@ public class RuntimeWebsocketTest {
     }
 
     @Test
+    void beforeHandshakeRejectsGameThatWasNotStarted() {
+      when(gameRepository.findByCode("AKKU")).thenReturn(Optional.of(game(-1)));
+
+      final boolean accepted =
+          extractor.beforeHandshake(
+              request("ws://localhost/ws/0AKKU"),
+              mock(ServerHttpResponse.class),
+              mock(WebSocketHandler.class),
+              new HashMap<>());
+
+      assertFalse(accepted);
+    }
+
+    @Test
     void beforeHandshakeRejectsUnsupportedSocketPosition() {
-      when(gameRepository.findByCode("AKKU"))
-          .thenReturn(Optional.of(new GameEntity(UUID.randomUUID())));
+      when(gameRepository.findByCode("AKKU")).thenReturn(Optional.of(game(0)));
 
       final boolean accepted =
           extractor.beforeHandshake(
@@ -111,6 +123,12 @@ public class RuntimeWebsocketTest {
               new HashMap<>());
 
       assertFalse(accepted);
+    }
+
+    private GameEntity game(final int stage) {
+      final GameEntity game = new GameEntity(UUID.randomUUID());
+      game.setStage(stage);
+      return game;
     }
 
     private ServerHttpRequest request(final String uri) {

@@ -42,8 +42,8 @@ public class GameCodeExtractor implements HandshakeInterceptor {
    * These attributes are later used by the WebSocket handler to route messages and clean up
    * sessions.
    *
-   * <p>The handshake is rejected ({@code false}) if the room code is unknown or the slot prefix is
-   * invalid.
+   * <p>The handshake is rejected ({@code false}) if the room code is unknown, the game has not been
+   * started or the slot prefix is invalid.
    *
    * @param request incoming handshake request
    * @param response handshake response
@@ -66,9 +66,9 @@ public class GameCodeExtractor implements HandshakeInterceptor {
     final Integer socketPosition = (int) roomCode.charAt(0) - '0';
     roomCode = roomCode.substring(1);
 
-    /* Reject handshake unless the game exists AND the client-type prefix is valid (0/1).
-    Prevents creating sessions for random room codes.*/
-    if (gameRepository.findByCode(roomCode).isEmpty()
+    /* Reject handshake unless the game exists, was started AND the client-type prefix is valid (0/1).
+    Prevents creating sessions for random room codes and for games without a lobby.*/
+    if (gameRepository.findByCode(roomCode).filter(game -> game.getStage() != -1).isEmpty()
         || (socketPosition != 0 && socketPosition != 1)) {
       return false;
     }

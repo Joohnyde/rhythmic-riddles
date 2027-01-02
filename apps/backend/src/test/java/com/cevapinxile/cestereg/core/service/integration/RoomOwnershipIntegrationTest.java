@@ -145,7 +145,7 @@ class RoomOwnershipIntegrationTest extends PostgresJpaIntegrationTest {
     @Test
     void kickTeamRejectsTeamOwnedByAnotherRoom() {
       fixture.game("OWA5", 0, 3, 2);
-      final UUID otherGame = fixture.game("OWB5", 0, 3, 2);
+      final UUID otherGame = fixture.game("OWB5", 3, 3, 2);
       final UUID otherTeam = fixture.team(otherGame, "Other Team", "other.png");
 
       assertThrows(
@@ -158,7 +158,8 @@ class RoomOwnershipIntegrationTest extends PostgresJpaIntegrationTest {
   }
 
   private PersistedRound round(final String roomCode) {
-    final UUID gameId = fixture.game(roomCode, 2, 3, 2);
+    // Only one game can be ongoing, and that is the room under test
+    final UUID gameId = fixture.game(roomCode, 3, 3, 2);
     final UUID teamId = fixture.team(gameId, "Owner Team", "owner.png");
     final UUID albumId = fixture.album("Owner Album " + roomCode);
     final UUID songId = fixture.song("Artist", "Song", 30.0, 8.0);

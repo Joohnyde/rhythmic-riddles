@@ -6,7 +6,8 @@
 --
 -- The script intentionally fails if existing data already violates one
 -- of the invariants. Resolve that data first instead of silently dropping
--- or rewriting live game state.
+-- or rewriting live game state. The only exception are unfinished games,
+-- because older versions did not limit them (see below).
 -- =====================================================================
 SET search_path = public;
 
@@ -40,6 +41,19 @@ BEGIN
   END IF;
 END $$;
 
+-- Older databases can contain several unfinished games. The most recent one stays ongoing.
+-- Others go back to not started if they never left the lobby, and count as finished otherwise.
+WITH ranked AS (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY date DESC, id) AS position
+  FROM public.game
+  WHERE stage BETWEEN 0 AND 2
+)
+UPDATE public.game g SET
+  stage = CASE WHEN g.stage = 0 THEN -1 ELSE 3 END,
+  created_at = CASE WHEN g.stage = 0 THEN COALESCE(g.created_at, g.date) ELSE g.created_at END,
+  date = CASE WHEN g.stage = 0 THEN NULL ELSE g.date END
+FROM ranked r WHERE g.id = r.id AND r.position > 1;
+
 -- The date of a game is its start, so exactly the games that were not started have none.
 DO $$
 BEGIN
@@ -48,6 +62,11 @@ BEGIN
       ADD CONSTRAINT ck_game_started_date CHECK ((stage = -1) = (date IS NULL));
   END IF;
 END $$;
+
+-- At most one game can be ongoing at a time.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_game_ongoing
+  ON public.game USING btree ((true))
+  WHERE stage BETWEEN 0 AND 2;
 
 -- Playback waiting invariant for databases upgraded from an earlier schema.
 -- Run db_01_create_schema.sql first so the playback_delay table exists.

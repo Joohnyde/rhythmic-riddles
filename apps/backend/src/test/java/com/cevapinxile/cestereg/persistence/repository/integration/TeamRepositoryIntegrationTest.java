@@ -65,7 +65,7 @@ class TeamRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     final UUID scheduleA = playedSchedule(gameA, teamA, 1, START);
     fixture.interrupt(scheduleA, teamA, START.plusSeconds(1), START.plusSeconds(2), true, 30);
 
-    final UUID gameB = fixture.game("TGB2", 2, 2, 1);
+    final UUID gameB = fixture.game("TGB2", 3, 2, 1);
     final UUID teamB = fixture.team(gameB, "B", "b.png");
     final UUID scheduleB = playedSchedule(gameB, teamB, 1, START);
     fixture.interrupt(scheduleB, teamB, START.plusSeconds(1), START.plusSeconds(2), true, 90);
@@ -88,7 +88,7 @@ class TeamRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
             UUID.fromString("00000000-0000-0000-0000-000000000002"), gameId, "Second", "2.png");
     pickAlbum(gameId, first, 1);
 
-    final UUID otherGame = fixture.game("TNX2", 1, 3, 4);
+    final UUID otherGame = fixture.game("TNX2", 3, 3, 4);
     fixture.team(
         UUID.fromString("00000000-0000-0000-0000-000000000000"),
         otherGame,
@@ -123,7 +123,7 @@ class TeamRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     final UUID gameId = fixture.game("TPRJ", 0, 3, 2);
     final UUID first = fixture.team(gameId, "First", "first.png");
     final UUID second = fixture.team(gameId, "Second", "second.png");
-    final UUID otherGame = fixture.game("TPR2", 0, 3, 2);
+    final UUID otherGame = fixture.game("TPR2", 3, 3, 2);
     fixture.team(otherGame, "Other", "other.png");
 
     final List<CreateTeamResponse> teams = teamRepository.findByGameId("TPRJ");

@@ -69,6 +69,7 @@ class InterruptConcurrencyIntegrationTest extends PostgresJpaIntegrationTest {
   @Test
   void simultaneousTeamBuzzesPersistExactlyOneActiveAnsweringTeam() throws Exception {
     for (int roundIndex = 0; roundIndex < RACE_ROUNDS; roundIndex++) {
+      DatabaseTestCleaner.clear(jdbc);
       final String roomCode = String.format("B%03d", roundIndex);
       final UUID gameId = fixture.game(roomCode, 2, 3, 2);
       final UUID firstTeam = fixture.team(gameId, "First " + roundIndex, "first.png");
@@ -89,6 +90,7 @@ class InterruptConcurrencyIntegrationTest extends PostgresJpaIntegrationTest {
   @Test
   void simultaneousDuplicateAnswersAllowExactlyOneResolution() throws Exception {
     for (int roundIndex = 0; roundIndex < RACE_ROUNDS; roundIndex++) {
+      DatabaseTestCleaner.clear(jdbc);
       final String roomCode = String.format("A%03d", roundIndex);
       final UUID gameId = fixture.game(roomCode, 2, 3, 2);
       final UUID teamId = fixture.team(gameId, "Answer " + roundIndex, "answer.png");

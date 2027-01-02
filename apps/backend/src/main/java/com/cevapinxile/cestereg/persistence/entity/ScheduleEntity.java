@@ -63,6 +63,15 @@ import java.util.UUID;
             AND s.startedAt IS NULL
           ORDER  BY s.ordinalNumber ASC
           LIMIT  1\
+          """),
+  @NamedQuery(
+      name = "ScheduleEntity.findPlayedSongIds",
+      query =
+          """
+          SELECT s.trackId.songId.id
+          FROM   ScheduleEntity s
+          WHERE  s.categoryId.gameId.id = :gameId
+            AND s.startedAt IS NOT NULL
           """)
 })
 public class ScheduleEntity implements Serializable {

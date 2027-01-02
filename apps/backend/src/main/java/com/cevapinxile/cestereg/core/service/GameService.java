@@ -12,6 +12,7 @@ import com.cevapinxile.cestereg.api.quiz.dto.response.GamePreview;
 import com.cevapinxile.cestereg.common.exception.DerivedException;
 import com.cevapinxile.cestereg.persistence.entity.GameEntity;
 import java.util.HashMap;
+import java.util.Optional;
 
 /**
  * @author denijal Game runtime service responsible for building frontend context payloads and
@@ -23,7 +24,7 @@ import java.util.HashMap;
 public interface GameService {
 
   /**
-   * Creates an upcoming game.
+   * Creates an upcoming game. It can be incomplete, because {@link #startGame(String)} checks it.
    *
    * @param cgr game parameters and albums
    * @return room code of the new game
@@ -46,9 +47,20 @@ public interface GameService {
 
   GameDetailsResponse getGameDetails(String roomCode) throws DerivedException;
 
+  Optional<GameDetailsResponse> getCurrentGame() throws DerivedException;
+
   void updateGame(String roomCode, UpdateGameRequest request) throws DerivedException;
 
   void deleteGame(String roomCode) throws DerivedException;
+
+  /**
+   * Opens the lobby of an upcoming game. Only one game can be ongoing at a time.
+   *
+   * @param roomCode room identifier
+   * @throws DerivedException if the game was already started, another game is ongoing or the albums
+   *     do not fit the game parameters
+   */
+  void startGame(String roomCode) throws DerivedException;
 
   /**
    * Builds the runtime context payload for the given room and stage.

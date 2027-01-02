@@ -36,7 +36,7 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
         EmbeddedPostgresTestDatabase.initializerScripts());
 
     assertEquals(
-        3,
+        4,
         jdbc.queryForObject(
             """
             SELECT COUNT(*)
@@ -45,6 +45,7 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
               AND indexname IN (
                 'uq_category_game_ordinal',
                 'uq_category_game_album',
+                'uq_game_ongoing',
                 'uq_interrupt_schedule_active_team'
               )
             """,
@@ -187,6 +188,17 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
   }
 
   @Test
+  void databaseRejectsSecondOngoingGame() {
+    fixture.game("ONGO", 2, 3, 2);
+    fixture.game("FIN1", 3, 3, 2);
+    fixture.game("FIN2", 3, 3, 2);
+    fixture.upcomingGame("UPC1", 3, 2);
+    fixture.upcomingGame("UPC2", 3, 2);
+
+    assertThrows(DataIntegrityViolationException.class, () -> fixture.game("SECO", 0, 3, 2));
+  }
+
+  @Test
   void databaseRejectsSameAlbumTwiceInOneGame() {
     final UUID gameId = fixture.upcomingGame("UPCO", 3, 2);
     final UUID albumId = fixture.album("Album");
@@ -204,6 +216,39 @@ class DatabaseSchemaIntegrationTest extends PostgresJpaIntegrationTest {
     assertThrows(
         DataIntegrityViolationException.class,
         () -> jdbc.update("UPDATE game SET stage = 0 WHERE id = ?", gameId));
+  }
+
+  @Test
+  void schemaScriptsKeepOnlyTheLastUnfinishedGameOfOlderDatabasesOngoing() {
+    jdbc.execute("DROP INDEX uq_game_ongoing");
+    jdbc.execute("ALTER TABLE game DROP CONSTRAINT ck_game_started_date");
+    jdbc.execute("ALTER TABLE game DROP CONSTRAINT ck_game_stage");
+    jdbc.execute("ALTER TABLE game ADD CONSTRAINT ck_game_stage CHECK (stage BETWEEN 0 AND 3)");
+    jdbc.execute("ALTER TABLE game DROP COLUMN created_at, DROP COLUMN finished_at");
+    jdbc.execute("ALTER TABLE game ALTER COLUMN date SET NOT NULL");
+    final UUID lobby = fixture.game("LOBB", 0, 3, 2);
+    final UUID played = fixture.game("PLAY", 2, 3, 2);
+    final UUID last = fixture.game("LAST", 1, 3, 2);
+    jdbc.update("UPDATE game SET date = date + INTERVAL '1 day' WHERE id = ?", last);
+
+    for (int run = 0; run < 2; run++) {
+      executeProductionSql("db_01_create_schema.sql");
+      executeProductionSql("db_04_add_runtime_invariants.sql");
+
+      assertEquals(
+          1,
+          jdbc.queryForObject(
+              "SELECT COUNT(*) FROM game "
+                  + "WHERE id = ? AND stage = -1 AND date IS NULL AND created_at IS NOT NULL",
+              Integer.class,
+              lobby));
+      assertEquals(3, stage(played));
+      assertEquals(1, stage(last));
+    }
+  }
+
+  private int stage(final UUID gameId) {
+    return jdbc.queryForObject("SELECT stage FROM game WHERE id = ?", Integer.class, gameId);
   }
 
   private void executeProductionSql(final String fileName) {

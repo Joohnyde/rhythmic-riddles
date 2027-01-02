@@ -15,7 +15,7 @@ import {
   verifyWelcome,
 } from './lib/common.js';
 
-const ROOMS = Number(__ENV.ROOMS || 4);
+const ROOMS = Number(__ENV.ROOMS || 1);
 const RECONNECTS = Number(__ENV.RECONNECTS || 3);
 const PAUSE_MS = Number(__ENV.RECONNECT_PAUSE_MS || 150);
 

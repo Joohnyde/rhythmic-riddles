@@ -1393,21 +1393,31 @@ vitest,src/app/domain/game/state/winner.store.spec.ts,WinnerStore,ignores snapsh
 vitest,src/app/domain/game/state/winner.store.spec.ts,WinnerStore,clears stale results before subscribing to a different room,A new room starts empty and cannot receive results from the previous stream.,9
 vitest,src/app/domain/game/state/winner.store.spec.ts,WinnerStore,ranks teams by score and splits the podium from the remaining teams,The view model holds the ranked podium and remaining standings.,9
 vitest,src/app/domain/game/state/winner.store.spec.ts,WinnerStore,keeps the server order for equal scores,Tied teams keep the order sent by the backend.,7
-junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,createdGameIsUpcomingAndKeepsItsAlbums,A created game is not started and keeps its albums.,9
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,createdGameIsUpcomingAndKeepsItsAlbums,"A created game is not started, keeps its albums and tells why it cannot start yet.",9
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,finishedAndUpcomingGamesAreListedWithTeamAndPickedAlbumCounts,"Finished and upcoming games are listed separately, with their team and picked album counts, and the ongoing game is not.",9
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,detailsSplitAlbumsByWhetherTheyWerePicked,"Game details list picked albums in the order they were picked, apart from the others.",8
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,updateChangesOnlyGivenParameters,Missing parameters are kept and invalid ones are rejected.,8
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,albumsCanBeAddedOnceAndRemoved,"Albums can be added to a game once and removed, without affecting other games.",9
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,onlyUpcomingGamesCanBeChangedOrDeleted,Ongoing and finished games reject every change of their configuration.,10
 junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,deletedGameKeepsItsAlbums,Deleting a game removes its categories but not the albums.,9
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,gameStartsOnlyWithEnoughAlbumsAndActiveSongs,"A game starts only if it has enough albums with enough active songs, and then opens the lobby.",10
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,finishedGameLetsTheNextOneStart,Only one game can be ongoing until it reaches the final stage.,10
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,detailsInTheLobbyDoNotHideLaterTeamsFromTheScores,Reading game details before the lobby closes does not cache incomplete scores.,9
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,songsThatWereNotPlayedInTheGameAreScheduledFirst,"Songs not played in the game yet are scheduled first, compared by song instead of track.",10
+junit,core/service/integration/GameManagementIntegrationTest.java,GameManagementIntegrationTest,simultaneousStartsOpenExactlyOneLobby,Concurrent starts of the same and different games start exactly one.,10
+junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,databaseRejectsSecondOngoingGame,"The database allows one ongoing game, next to any number of upcoming and finished ones.",10
 junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,databaseRejectsSameAlbumTwiceInOneGame,The database allows each album only once per game.,9
 junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,databaseRejectsOngoingGameWithoutStart,A game has a start date exactly if it was started.,8
+junit,persistence/integration/DatabaseSchemaIntegrationTest.java,DatabaseSchemaIntegrationTest,schemaScriptsKeepOnlyTheLastUnfinishedGameOfOlderDatabasesOngoing,Older databases with several unfinished games are migrated without deleting any of them.,10
+junit,runtime/websocket/RuntimeWebsocketTest.java,GameCodeExtractorTest,beforeHandshakeRejectsGameThatWasNotStarted,Clients cannot connect to a game that was not started.,9
 junit,core/service/impl/GameServiceImplTest.java,CoreGameFlow,createGameGivesUpWhenNoFreeRoomCodeIsFound,Room code generation stops after a limited number of collisions.,9
 junit,core/service/impl/GameServiceImplTest.java,CoreGameFlow,createGameRejectsRepeatedAndMissingAlbums,"Repeated, missing and unknown albums are rejected without saving the game.",8
 junit,core/service/impl/GameServiceImplTest.java,CoreGameFlow,changeStageRejectsGameThatWasNotStarted,The stage of a game cannot be changed before it is started.,9
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,createGameForwardsAlbums,Albums of a new game reach the service.,8
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getGamesListsFinishedGamesByDefault,The game list returns finished games unless requested otherwise and keeps its JSON shape.,9
 junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getGamesForwardsFilters,Search and paging parameters reach the service.,8
-junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,gameChangesReturnNoContent,Updating and deleting a game return 204.,8
+junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,getCurrentGameIsNotTreatedAsRoomCode,The ongoing game has its own path and returns 204 if there is none.,8
+junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,gameChangesReturnNoContent,"Updating, starting and deleting a game return 204.",8
+junit,api/quiz/controller/GameControllerTest.java,ManageGameTests,startGameMapsDerivedException,A rejected start returns the domain error.,8
 junit,api/quiz/controller/CategoryControllerTest.java,AssignCategoryTests,addCategoryReturnsItsId,Adding an album to a game returns 201 and the category ID.,8
 junit,api/quiz/controller/CategoryControllerTest.java,AssignCategoryTests,removeCategoryReturnsNoContent,Removing a category returns 204.,8

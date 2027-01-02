@@ -56,6 +56,7 @@ Adds an album to a game that has not been started and returns the ID of the new 
 
 Notes:
 - GET /api/v1/albums lists the available albums, GET /api/v1/games/{roomCode} the ones of the game.
+- An album can have too few songs at this point. This is checked when the game is started.
 """)
   @ApiResponses({
     @ApiResponse(
@@ -372,7 +373,8 @@ Workflow:
 - Validates roomCode and categoryId, verifies the game exists and is in stage 1.
 - Ensures the category belongs to the game (was added to that roomCode before the start).
 - Fetches game's maxSongs and all songs in the selected category.
-- Randomly picks maxSongs songs, creates Schedule rows for them, and sets the first start_time to now.
+- Randomly picks maxSongs songs, songs that were not played in this game yet first.
+- Creates Schedule rows for them and sets the first start_time to now.
 - Transitions game state to 2 (song playing) and broadcasts that the song snippet has started.
 """)
   @ApiResponses({

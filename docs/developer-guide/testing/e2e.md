@@ -167,7 +167,7 @@ Typical startup behavior:
 
 1. Drop the existing `e2e` schema when `-De2e.clean=true` is provided.
 2. Recreate the `e2e` schema.
-3. Copy the current `public` schema structure into `e2e`.
+3. Copy the current `public` schema structure into `e2e`, without the limit of one ongoing game, because tests seed several rooms at once.
 4. Run Spring Boot with Hibernate/default SQL search path pointing at `e2e`.
 5. Let tests create and delete deterministic fixture rooms without touching normal dev data.
 
@@ -227,7 +227,7 @@ Endpoints:
 | Method   | Path                                              | Purpose                                                     |
 | -------- | ------------------------------------------------- | ----------------------------------------------------------- |
 | `POST`   | `/api/e2e/v1/game-fixtures`                       | Create a complete deterministic seeded fixture.             |
-| `POST`   | `/api/e2e/v1/game-fixtures/{roomCode}/catalog`    | Attach finite deterministic catalog data to an HTTP-arranged runtime room. |
+| `POST`   | `/api/e2e/v1/game-fixtures/{roomCode}/catalog`    | Attach finite deterministic catalog data to an HTTP-arranged room before its start. |
 | `POST`   | `/api/e2e/v1/game-fixtures/receiver/{buttonCode}` | Feed one code at the receiver/BuzzerService boundary.       |
 | `DELETE` | `/api/e2e/v1/game-fixtures/{roomCode}`            | Delete a fixture room and dependent runtime state.          |
 

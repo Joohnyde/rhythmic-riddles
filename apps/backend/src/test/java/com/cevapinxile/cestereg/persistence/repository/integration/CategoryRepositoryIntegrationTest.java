@@ -43,7 +43,7 @@ class CategoryRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     fixture.category(gameId, albumB, null, 3, false);
     fixture.category(gameId, albumC, null, null, false);
 
-    final UUID otherGame = fixture.game("CNX2", 1, 3, 4);
+    final UUID otherGame = fixture.game("CNX2", 3, 3, 4);
     fixture.category(otherGame, fixture.album("Other"), null, 99, false);
 
     assertEquals(4, categoryRepository.findNextId(gameId));
@@ -77,7 +77,7 @@ class CategoryRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     final UUID expected = fixture.category(gameA, pickedAlbum, teamA, 1, true);
     fixture.category(gameA, unpickedAlbum, null, null, false);
 
-    final UUID gameB = fixture.game("CGB2", 1, 3, 2);
+    final UUID gameB = fixture.game("CGB2", 3, 3, 2);
     final UUID otherAlbum = fixture.album("Other");
     fixture.category(gameB, otherAlbum, null, 99, true);
 
@@ -85,7 +85,7 @@ class CategoryRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
 
     assertEquals(expected, result.getCategoryId());
     assertTrue(result.isStarted());
-    assertNull(categoryRepository.findLastCategory(fixture.game("CEMP", 1, 3, 2)));
+    assertNull(categoryRepository.findLastCategory(fixture.game("CEMP", 3, 3, 2)));
   }
 
   @Test
@@ -97,7 +97,7 @@ class CategoryRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     final UUID pickedCategory = fixture.category(gameId, pickedAlbum, teamId, 2, false);
     final UUID openCategory = fixture.category(gameId, openAlbum, null, null, false);
 
-    final UUID otherGame = fixture.game("CPR2", 1, 3, 1);
+    final UUID otherGame = fixture.game("CPR2", 3, 3, 1);
     fixture.category(otherGame, fixture.album("Other album"), null, null, false);
 
     final List<CategorySimple> categories = categoryRepository.findByGameId(gameId);

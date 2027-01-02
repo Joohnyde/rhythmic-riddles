@@ -4,7 +4,7 @@
 
 The current implementation is designed for a **trusted local network** (single laptop / venue).
 
-- WebSockets are accepted for a valid room code and socket position (0/1).
+- WebSockets are accepted for the room code of a started game and a valid socket position (0/1).
 - Most REST endpoints require `roomCode` path variable.
 - There is **no password/token enforcement** in the backend yet.
 

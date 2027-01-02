@@ -35,8 +35,10 @@ import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -201,9 +203,8 @@ public class CategoryServiceImpl implements CategoryService {
             .filter(track -> !track.getDeleted())
             .collect(Collectors.toCollection(ArrayList::new));
     if (trackList.size() < maxSongs) {
-      /* Getting here means that during creationg admin added
-      a category that doesn't meet the requirements.
-      Preparation tool should make this impossible. */
+      /* Starting the game checks this, so getting here means that
+      songs were removed from the album afterwards. */
       throw new InvalidArgumentException(
           "The category (len:"
               + trackList.size()
@@ -212,9 +213,11 @@ public class CategoryServiceImpl implements CategoryService {
               + ")");
     }
     /* Pick songs for this category and persist their schedules.
-    All timestamps start as null; the first song is started immediately (startedAt = now()).
-    TODO: Improve selection logic (prefer songs not already used in other categories). */
+    Songs that were not played in this game yet come first, in random order.
+    All timestamps start as null; the first song is started immediately (startedAt = now()). */
+    final Set<UUID> playedSongs = scheduleRepository.findPlayedSongIds(game.getId());
     Collections.shuffle(trackList);
+    trackList.sort(Comparator.comparing(track -> playedSongs.contains(track.getSongId().getId())));
     final AtomicInteger index = new AtomicInteger(0);
     final List<ScheduleEntity> schedule =
         trackList.subList(0, Math.min(maxSongs, trackList.size())).stream()

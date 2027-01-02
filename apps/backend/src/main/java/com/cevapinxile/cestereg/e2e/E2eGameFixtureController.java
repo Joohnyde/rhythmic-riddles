@@ -131,13 +131,13 @@ This endpoint is test infrastructure only and must not be enabled in production.
   @Operation(
       summary = "Attach deterministic catalog content to a product-created E2E room",
       description =
-          "Adds only finite album/track data to an existing lobby room. The room and later game "
+          "Adds only finite album/track data to an existing room that has not been started. The room and later game "
               + "actions still use the real product flow. Available only under the e2e profile.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Catalog attached successfully."),
     @ApiResponse(
         responseCode = "400",
-        description = "Invalid room code, catalog shape, lobby state, or insufficient content.",
+        description = "Invalid room code, catalog shape, game state, or insufficient content.",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
     @ApiResponse(
         responseCode = "500",

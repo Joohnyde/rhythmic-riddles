@@ -31,8 +31,8 @@ if (ACTION_BURST > 0 && (!action || !expectedType || EXPECTED_ACTION_FRAMES < 1)
 }
 
 export const options = {
-  vus: Number(__ENV.VUS || 2),
-  iterations: Number(__ENV.ITERATIONS || 2),
+  vus: Number(__ENV.VUS || 1),
+  iterations: Number(__ENV.ITERATIONS || 1),
   thresholds: reliabilityThresholds,
 };
 

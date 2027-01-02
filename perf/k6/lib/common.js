@@ -26,10 +26,17 @@ export const reliabilityThresholds = {
   vu_lifecycle_failed: ['rate==0'],
 };
 
+/** Returns the ongoing room, or prepares and starts one, because only one game can be ongoing. */
 export function createRoom(tags = {}) {
+  const current = http.get(`${BASE_URL}/api/v1/games/current`, { tags: { operation: 'current-room', ...tags } });
+  if (current.status === 200) return safeJson(current)?.code;
+
+  const maxAlbums = Number(__ENV.MAX_ALBUMS || 3);
+  const albums = http.get(`${BASE_URL}/api/v1/albums?size=${maxAlbums}`, { tags: { operation: 'list-albums', ...tags } });
+  const albumIds = (safeJson(albums)?.items || []).map((album) => album.id);
   const response = http.post(
     `${BASE_URL}/api/v1/games`,
-    JSON.stringify({ maxSongs: Number(__ENV.MAX_SONGS || 2), maxAlbums: Number(__ENV.MAX_ALBUMS || 3) }),
+    JSON.stringify({ maxSongs: Number(__ENV.MAX_SONGS || 2), maxAlbums, albumIds }),
     { headers: { 'Content-Type': 'application/json' }, tags: { operation: 'create-room', ...tags } },
   );
   const ok = check(response, {
@@ -38,7 +45,13 @@ export function createRoom(tags = {}) {
   });
   if (!ok) correctnessFailures.add(1);
   const roomCode = safeJson(response)?.roomCode;
-  if (roomCode) roomsCreated.add(1);
+  if (!roomCode) return undefined;
+  const start = http.post(`${BASE_URL}/api/v1/games/${roomCode}/start`, null, { tags: { operation: 'start-room', ...tags } });
+  if (!check(start, { 'start room returns success': (r) => r.status === 204 })) {
+    correctnessFailures.add(1);
+    return undefined;
+  }
+  roomsCreated.add(1);
   return roomCode;
 }
 

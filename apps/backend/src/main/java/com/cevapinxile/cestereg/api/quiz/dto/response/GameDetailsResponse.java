@@ -17,6 +17,8 @@ import java.time.LocalDateTime;
  * @param maxSongs configured number of songs per album
  * @param albums assigned albums
  * @param scores teams and their scores, empty until the lobby closes
+ * @param startProblem why the configuration does not allow a start, null if it does or if the game
+ *     has already been started
  * @author denijal
  */
 public record GameDetailsResponse(
@@ -27,4 +29,5 @@ public record GameDetailsResponse(
     LocalDateTime finishedAt,
     int maxSongs,
     GameAlbums albums,
-    Object scores) {}
+    Object scores,
+    String startProblem) {}

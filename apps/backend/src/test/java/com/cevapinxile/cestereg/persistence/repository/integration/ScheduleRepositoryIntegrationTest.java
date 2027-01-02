@@ -57,7 +57,7 @@ class ScheduleRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     schedule(picked, 2, null);
     schedule(unpicked, 100, START);
 
-    final UUID otherGame = fixture.game("SIG2", 2, 4, 3);
+    final UUID otherGame = fixture.game("SIG2", 3, 4, 3);
     final UUID otherTeam = fixture.team(otherGame, "Other", "other.png");
     final UUID otherCategory = categoryWithAlbum(otherGame, otherTeam, 99, "Other");
     schedule(otherCategory, 100, START.plusMinutes(1));
@@ -90,7 +90,7 @@ class ScheduleRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     final UUID categoryA = categoryWithAlbum(gameA, teamA, 1, "A");
     schedule(categoryA, 1, START);
 
-    final UUID gameB = fixture.game("SGB2", 2, 2, 1);
+    final UUID gameB = fixture.game("SGB2", 3, 2, 1);
     final UUID teamB = fixture.team(gameB, "B", "b.png");
     final UUID categoryB = categoryWithAlbum(gameB, teamB, 1, "B");
     schedule(categoryB, 1, null);

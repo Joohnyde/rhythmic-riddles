@@ -30,7 +30,7 @@ public class BuzzerServiceImpl implements BuzzerService {
 
   @Autowired private BroadcastGateway broadcastGateway;
 
-  /* Since this is ran locally in V1, We can be sure that there will be at most one game with state != 3.
+  /* Since this is ran locally in V1, We can be sure that there will be at most one ongoing game (stage 0 to 2).
       In V2 we'll have to track which buttons were delivered to which customers to be able to link an unassigned button
       to that customer's ongoing game. In any case, a customer should be allowed at most 1 active game at the time
 

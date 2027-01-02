@@ -110,7 +110,8 @@ The suite uses backend-only E2E fixture endpoints exposed under the `e2e` Spring
 | `DELETE` | `/api/e2e/v1/game-fixtures/{roomCode}` | Delete the fixture room after the test. |
 
 The product journeys arrange the already-prepared runtime room with `POST /api/v1/games`, then use
-`POST /{roomCode}/catalog` only to attach finite media data and `POST /receiver/{buttonCode}` to
+`POST /{roomCode}/catalog` only to attach finite media data, `POST /api/v1/games/{roomCode}/start` to open
+the lobby, and `POST /receiver/{buttonCode}` to
 substitute the physical receiver. Game/preparation UI is intentionally outside this runtime suite. The
 catalog and receiver endpoints do not exist outside the `e2e` Spring profile.
 

@@ -124,7 +124,7 @@ REST endpoints currently work without JWT authentication.
 
 WebSocket handshake is accepted only if:
 
-- room exists
+- room exists and its game was started
 - socket position is valid (`0` or `1`)
 
 ## Planned behavior
@@ -182,9 +182,11 @@ Transactional WebSocket side effects are registered after the database work and 
 | ------------ | ------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Games        | GET    | [`/api/v1/games`](#games)                                                                                     | List finished or upcoming games                       |
 | Games        | POST   | [`/api/v1/games`](#post-apiv1games)                                                                           | Create an upcoming game                               |
+| Games        | GET    | [`/api/v1/games/current`](#games)                                                                             | Get the ongoing game                                  |
 | Games        | GET    | [`/api/v1/games/{roomCode}`](#games)                                                                          | Get game details                                      |
 | Games        | PATCH  | [`/api/v1/games/{roomCode}`](#games)                                                                          | Update game parameters                                |
 | Games        | DELETE | [`/api/v1/games/{roomCode}`](#games)                                                                          | Delete an upcoming game                               |
+| Games        | POST   | [`/api/v1/games/{roomCode}/start`](#games)                                                                    | Start a game and open its lobby                       |
 | Games        | PUT    | [`/api/v1/games/{roomCode}/stage`](#put-apiv1gamesroomcodestage)                                              | Change game stage                                     |
 | Teams        | POST   | [`/api/v1/games/{roomCode}/teams`](#post-apiv1gamesroomcodeteams)                                             | Create a team                                         |
 | Teams        | DELETE | [`/api/v1/games/{roomCode}/teams/{teamId}`](#delete-apiv1gamesroomcodeteamsteamid)                            | Kick a team                                           |
@@ -226,7 +228,7 @@ Transactional WebSocket side effects are registered after the database work and 
 
 ## POST /api/v1/games
 
-Creates an upcoming game.
+Creates an upcoming game. Admin and TV can join it after it was [started](#games).
 
 Request, in which every field is optional:
 
@@ -238,7 +240,8 @@ Request, in which every field is optional:
 }
 ```
 
-The parameters are 10 by default.
+The parameters are 10 by default. The albums can still be incomplete, because they are checked when the
+game is started.
 
 Response:
 
@@ -340,7 +343,7 @@ WS side-effect:
 
 Starts category flow:
 
-- selects tracks
+- selects tracks at random, first those whose song was not played in this game yet
 - creates schedules
 - starts song stage
 
@@ -937,19 +940,23 @@ Base path: `/api/v1/games`. Games are created through [`POST /api/v1/games`](#po
 | Method | Path                                  | Purpose                                              | Success |
 | ------ | ------------------------------------- | ---------------------------------------------------- | ------- |
 | GET    | `/`                                   | List finished or upcoming games                      | 200     |
+| GET    | `/current`                            | Get the details of the ongoing game                  | 200/204 |
 | GET    | `/{roomCode}`                         | Get game details                                     | 200     |
 | PATCH  | `/{roomCode}`                         | Change `maxSongs` and `maxAlbums`, both optional     | 204     |
 | DELETE | `/{roomCode}`                         | Delete the game. Its albums are kept                 | 204     |
+| POST   | `/{roomCode}/start`                   | Start the game and open its lobby                    | 204     |
 | POST   | `/{roomCode}/categories`              | Add an album (`albumId`). Returns the category ID    | 201     |
 | DELETE | `/{roomCode}/categories/{categoryId}` | Remove an album                                      | 204     |
 
 The `stage` of a game also tells its lifecycle state:
 
-| State    | `stage`  | `startedAt` | Can be changed and deleted |
-| -------- | -------- | ----------- | -------------------------- |
-| Upcoming | -1       | null        | Yes                        |
-| Ongoing  | 0 to 2   | Set         | No                         |
-| Finished | 3        | Set         | No                         |
+| State    | `stage`  | `startedAt` | Can be changed, deleted and started |
+| -------- | -------- | ----------- | ----------------------------------- |
+| Upcoming | -1       | null        | Yes                                 |
+| Ongoing  | 0 to 2   | Set         | No                                  |
+| Finished | 3        | Set         | No                                  |
+
+Only one game can be ongoing at a time. It finishes when it reaches stage 3.
 
 `GET /api/v1/games` returns one page of finished games, the most recently started first, or of upcoming
 games, the newest first. The ongoing game is not listed. All parameters are optional:
@@ -1003,7 +1010,8 @@ Details response:
       }
     ]
   },
-  "scores": []
+  "scores": [],
+  "startProblem": null
 }
 ```
 
@@ -1011,12 +1019,16 @@ Albums have the same fields as in the Stage 1 `welcome` message: `id` is the cat
 album ID. `scores` is empty until the lobby closes. `createdAt` and `finishedAt` are null for games from
 before they were tracked. The [album list](#albums) returns the albums that can be added.
 
+A game can start if it has at least `maxAlbums` albums and every one of them has at least `maxSongs` songs.
+`startProblem` describes what is missing. It is null if nothing is, or if the game was already started. It
+does not consider whether another game is ongoing.
+
 | Status | Code | When                                                                                   |
 | -----: | ---- | -------------------------------------------------------------------------------------- |
 |    400 | E000 | An album ID is missing                                                                 |
 |    404 | E001 | The game, album or category does not exist, or the album was deleted                   |
-|    409 | E003 | The game was already started                                                           |
-|    422 | E002 | A parameter is not positive, `page` or `size` is out of range, an album is repeated, or the category belongs to another game |
+|    409 | E003 | The game was already started, or another game is ongoing                               |
+|    422 | E002 | A parameter is not positive, `page` or `size` is out of range, an album is repeated, the category belongs to another game, or the game cannot start |
 |    423 | E010 | Another request is already changing the game                                           |
 
 A malformed ID, page or size returns the default Spring 400 body, without a code.

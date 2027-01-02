@@ -1,6 +1,6 @@
 import { APIRequestContext, Browser, BrowserContext, expect, Page } from '@playwright/test';
 import { LoginPage } from '../pages/login-page';
-import { createRoom } from './api-client';
+import { createRoom, startRoom } from './api-client';
 import { connectRole, ConnectedClient } from './e2e-session';
 import { productMediaInitializer } from './product-media';
 import { BACKEND_URL } from './env';
@@ -39,6 +39,7 @@ export async function createProductSession(
   // Arrange the finite game over HTTP, then test only event-time behavior through real browsers.
   const roomCode = await createRoom(request, maxSongs, maxAlbums);
   const catalog = await attachCatalog(request, roomCode, maxSongs, maxAlbums);
+  await startRoom(request, roomCode);
 
   const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const admin = await adminContext.newPage();

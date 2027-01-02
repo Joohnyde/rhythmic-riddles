@@ -26,9 +26,11 @@ No Docker, database setup, or manual server startup is required.
 
 ## Starting a Game
 
-1. In the Admin view, create a new game.
-2. A **room code** is generated.
+1. Prepare a game with enough albums and start it. Until the preparation app is available, this is done through the API.
+2. Enter its **room code** in the Admin view.
 3. Open the TV view and enter the same room code.
+
+Only one game can be ongoing at a time.
 
 Both views synchronize automatically.
 

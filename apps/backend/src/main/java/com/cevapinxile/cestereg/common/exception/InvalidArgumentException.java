@@ -11,6 +11,7 @@ package com.cevapinxile.cestereg.common.exception;
  *     <p>Typical throw sites:
  *     <ul>
  *       <li>{@code GameServiceImpl.createGame(...)} for invalid album/song counts
+ *       <li>{@code GameServiceImpl.startGame(...)} when the configuration does not allow a start
  *       <li>{@code GameServiceImpl.isChangeStageLegal(...)} for invalid stage transitions
  *       <li>{@code CategoryServiceImpl.startCategory(...)} when a category cannot satisfy required
  *           song count

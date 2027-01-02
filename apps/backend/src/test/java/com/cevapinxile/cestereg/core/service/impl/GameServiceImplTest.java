@@ -50,6 +50,7 @@ import com.cevapinxile.cestereg.persistence.repository.AlbumRepository;
 import com.cevapinxile.cestereg.persistence.repository.CategoryRepository;
 import com.cevapinxile.cestereg.persistence.repository.GameRepository;
 import com.cevapinxile.cestereg.persistence.repository.ScheduleRepository;
+import com.cevapinxile.cestereg.persistence.repository.SongRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -81,6 +82,7 @@ public class GameServiceImplTest {
     @Mock private BroadcastGateway broadcastGateway;
     @Mock private PresenceGateway presenceGateway;
     @Mock private AlbumRepository albumRepository;
+    @Mock private SongRepository songRepository;
 
     @InjectMocks private GameServiceImpl gameService;
 

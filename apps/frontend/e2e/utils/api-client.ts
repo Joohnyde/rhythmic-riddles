@@ -21,6 +21,14 @@ export async function createRoom(
   return body.roomCode!;
 }
 
+export async function startRoom(request: APIRequestContext, roomCode: string): Promise<void> {
+  const response = await request.post(`${BACKEND_URL}/api/v1/games/${roomCode}/start`);
+  expect(
+    response.ok(),
+    `start room failed: ${response.status()} ${await response.text()}`,
+  ).toBeTruthy();
+}
+
 export async function createTeam(
   request: APIRequestContext,
   roomCode: string,

@@ -133,6 +133,15 @@ pg_dump \
   -d "$DB_NAME" \
   -v ON_ERROR_STOP=1
 
+# Tests seed several ongoing rooms at once
+psql \
+  -h "$DB_HOST" \
+  -p "$DB_PORT" \
+  -U "$DB_USER" \
+  -d "$DB_NAME" \
+  -v ON_ERROR_STOP=1 \
+  -c "DROP INDEX IF EXISTS ${TARGET_SCHEMA}.uq_game_ongoing;"
+
 # Fixture timings assume that every song lasts as long as the first fixture song
 psql \
   -h "$DB_HOST" \

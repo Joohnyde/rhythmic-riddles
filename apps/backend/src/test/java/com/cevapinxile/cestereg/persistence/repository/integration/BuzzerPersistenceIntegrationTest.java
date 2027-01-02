@@ -29,7 +29,7 @@ class BuzzerPersistenceIntegrationTest extends PostgresJpaIntegrationTest {
   @Test
   void buttonLookupIsScopedToTheActiveGame() {
     final UUID firstGame = fixture.game("BZ01", 0, 3, 2);
-    final UUID secondGame = fixture.game("BZ02", 0, 3, 2);
+    final UUID secondGame = fixture.game("BZ02", 3, 3, 2);
     final UUID firstTeam = insertTeam(firstGame, "1671", "First");
     insertTeam(secondGame, "1671", "Second");
 
@@ -47,7 +47,7 @@ class BuzzerPersistenceIntegrationTest extends PostgresJpaIntegrationTest {
 
   @Test
   void samePhysicalButtonCanBeReusedInAnotherGame() {
-    final UUID firstGame = fixture.game("BZ04", 0, 3, 2);
+    final UUID firstGame = fixture.game("BZ04", 3, 3, 2);
     final UUID secondGame = fixture.game("BZ05", 0, 3, 2);
 
     insertTeam(firstGame, "1671", "First");

@@ -80,6 +80,7 @@ class GameConcurrencyIntegrationTest extends PostgresJpaIntegrationTest {
   @Test
   void concurrentAlbumPicksNeverPersistDuplicateOrdinalNumbers() throws Exception {
     for (int roundIndex = 0; roundIndex < RACE_ROUNDS; roundIndex++) {
+      DatabaseTestCleaner.clear(jdbc);
       final String roomCode = String.format("C%03d", roundIndex);
       final UUID gameId = fixture.game(roomCode, 1, 3, 4);
       final UUID teamId = fixture.team(gameId, "Picker " + roundIndex, "picker.png");
@@ -122,6 +123,7 @@ class GameConcurrencyIntegrationTest extends PostgresJpaIntegrationTest {
   @Test
   void simultaneousProgressRequestsAdvanceCurrentSongExactlyOnce() throws Exception {
     for (int roundIndex = 0; roundIndex < RACE_ROUNDS; roundIndex++) {
+      DatabaseTestCleaner.clear(jdbc);
       final String roomCode = String.format("P%03d", roundIndex);
       final UUID gameId = fixture.game(roomCode, 2, 2, 2);
       final UUID teamId = fixture.team(gameId, "Progress " + roundIndex, "progress.png");

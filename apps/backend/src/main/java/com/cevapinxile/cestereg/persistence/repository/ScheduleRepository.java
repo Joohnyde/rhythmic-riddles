@@ -6,6 +6,7 @@ package com.cevapinxile.cestereg.persistence.repository;
 
 import com.cevapinxile.cestereg.persistence.entity.ScheduleEntity;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -17,4 +18,6 @@ public interface ScheduleRepository extends JpaRepository<ScheduleEntity, UUID> 
   ScheduleEntity findLastPlayed(UUID gameId);
 
   Optional<ScheduleEntity> findNext(UUID gameId);
+
+  Set<UUID> findPlayedSongIds(UUID gameId);
 }

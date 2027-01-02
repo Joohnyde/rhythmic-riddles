@@ -180,14 +180,25 @@ async function measureRun(runNumber) {
 }
 
 async function createPersistentGame() {
+  // Only one game can be ongoing, and an external database can already have one
+  const current = await fetch(`http://127.0.0.1:${appPort}/api/v1/games/current`);
+  if (current.status === 200) return (await current.json()).code;
+  // The seed data contains enough albums with two songs
+  const albums = await fetch(`http://127.0.0.1:${appPort}/api/v1/albums?size=3`);
+  if (!albums.ok) throw new Error(`album list returned ${albums.status}`);
+  const albumIds = (await albums.json()).items.map((album) => album.id);
   const response = await fetch(`http://127.0.0.1:${appPort}/api/v1/games`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ maxSongs: 2, maxAlbums: 3 }),
+    body: JSON.stringify({ maxSongs: 2, maxAlbums: 3, albumIds }),
   });
   if (!response.ok) throw new Error(`persistent game creation returned ${response.status}`);
   const body = await response.json();
   if (!/^[A-Z]{4}$/.test(body.roomCode ?? '')) throw new Error('game creation returned no room code');
+  const start = await fetch(`http://127.0.0.1:${appPort}/api/v1/games/${body.roomCode}/start`, {
+    method: 'POST',
+  });
+  if (!start.ok) throw new Error(`game start returned ${start.status}: ${await start.text()}`);
   return body.roomCode;
 }
 

@@ -73,11 +73,12 @@ Input exists but is invalid:
 - invalid stageId/scenario
 - category/team doesn’t belong to the given room
 - inconsistent references
+- a game is started without enough albums or songs
 
 ### E003 — Wrong game-state (409)
 
 Operation is called in the wrong stage or illegal progression. This includes changing a game that was
-already started.
+already started, and starting a game while another one is ongoing.
 
 ### E004 — App not reachable (503)
 

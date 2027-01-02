@@ -252,10 +252,10 @@ An album contains a song at most once, so there is only one row per album and so
 Adding a removed song again restores its row. Every track change also updates `changed_at` of its album
 and song.
 
-Changes of songs, albums and tracks run one at a time, together with adding albums to existing games.
-Each of them first acquires the same PostgreSQL advisory lock through
-`SongRepository.lockCatalog()` and holds it until its transaction ends. Reads, creating games and
-gameplay do not use this lock.
+Changes of songs, albums and tracks run one at a time, together with adding albums to existing games
+and starting games. Each of them first acquires the same PostgreSQL advisory lock through
+`SongRepository.lockCatalog()` and holds it until its transaction ends. Reads, creating games and the
+gameplay after the start do not use this lock.
 
 Indexes:
 
@@ -281,6 +281,7 @@ Columns:
 Indexes:
 
 - `uq_game_code (code)`, unique
+- `uq_game_ongoing`, unique over all games in stage 0 to 2, so that only one game can be ongoing
 - `idx_game_active_date (date desc)`, without finished games
 
 ### `team`
@@ -481,7 +482,9 @@ To avoid inserting a child before its parent (FK violations), this script insert
 
 - adds database-level invariants required by concurrent runtime operations;
 - prevents duplicate category ordinals and albums within a game;
+- permits at most one ongoing game;
 - requires a start date for exactly the games that were started;
+- resolves several unfinished games of older databases (see `db/README.md`);
 - permits at most one unresolved team interrupt per schedule;
 - constrains game stage values and requires positive song/album limits.
 

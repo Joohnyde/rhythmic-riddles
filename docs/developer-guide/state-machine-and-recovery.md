@@ -25,6 +25,15 @@ The snapshot is a JSON object with:
 - `2` → `"songs"`
 - `3` → `"winner"`
 
+A game that was not started has stage `-1`. It has no snapshot, and clients cannot connect to it.
+
+## Starting a game
+
+`GameServiceImpl.startGame(roomCode)` moves a prepared game from stage `-1` to `0` and sets its start date. It
+requires that no other game is ongoing (stage 0 to 2), and that the game has enough albums with enough songs.
+Starts run one at a time, and the database also allows only one ongoing game. Reaching stage `3` sets the end
+of the game and lets the next one start.
+
 ## Stage 0: Lobby (`stage = "lobby"`)
 
 ### When
@@ -305,7 +314,11 @@ The game row is the synchronization point for mutations inside one room. A lock 
 
 | Operation                 | Lock behavior                | Reason                                                                                                        |
 | ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Create game               | None                         | The room does not exist yet.                                                                                  |
+| Create game               | None                         | The room does not exist yet. The database rejects a room code that was taken meanwhile.                       |
+| Start game                | `tryLockGame`, catalog lock  | Lets only one game start at a time and keeps its albums unchanged while they are checked.                     |
+| Update / delete game      | `tryLockGame` (`NOWAIT`)     | Prevents changes of a game that is concurrently started.                                                      |
+| Add album                 | `tryLockGame`, catalog lock  | Like update. Also prevents adding an album that is concurrently deleted.                                      |
+| Remove album              | `tryLockGame` (`NOWAIT`)     | Prevents changes of a game that is concurrently started.                                                      |
 | Change stage              | `tryLockGame` (`NOWAIT`)     | Competing stage/gameplay commands must not queue and later act on stale state.                                |
 | Create team               | `tryLockGame` (`NOWAIT`)     | Prevents a team from being created while the lobby is concurrently closing.                                   |
 | Kick team                 | `tryLockGame` (`NOWAIT`)     | Prevents a team from being removed while the game concurrently leaves the lobby.                              |
@@ -321,6 +334,8 @@ The game row is the synchronization point for mutations inside one room. A lock 
 | Resolve system errors     | `tryLockGame` (`NOWAIT`)     | A competing recovery command should fail against the latest state rather than queue.                          |
 | Save previous UI scenario | Blocking `lockGame`          | Recovery metadata must wait for the system pause to finish persisting, then updates only an unresolved pause. |
 | `contextFetch`            | None                         | Read-only recovery. It does not mutate room state.                                                            |
+
+The catalog lock is `SongRepository.lockCatalog()`, which also serializes changes of songs, albums and tracks.
 
 ### Fail-fast room contention
 

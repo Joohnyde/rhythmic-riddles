@@ -99,6 +99,10 @@ $rewritten = $dump |
 $rewritten | & psql -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# Tests seed several ongoing rooms at once
+& psql -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1 -c "DROP INDEX IF EXISTS $TargetSchema.uq_game_ongoing;"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 # Fixture timings assume that every song lasts as long as the first fixture song
 & psql -h $DbHost -p $DbPort -U $DbUser -d $DbName -v ON_ERROR_STOP=1 -c "UPDATE $TargetSchema.song s SET snippet_duration = f.snippet_duration, answer_duration = f.answer_duration FROM $TargetSchema.song f WHERE f.id = 'c041398e-8e63-40ed-8f17-d7f1ca8ca405';"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

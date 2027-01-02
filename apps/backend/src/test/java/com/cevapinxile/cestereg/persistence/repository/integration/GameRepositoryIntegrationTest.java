@@ -60,7 +60,7 @@ class GameRepositoryIntegrationTest extends PostgresJpaIntegrationTest {
     fixture.interrupt(
         scheduleToDelete, teamToDelete, LocalDateTime.of(2026, 2, 7, 20, 0, 2), null, null, null);
 
-    final UUID otherGame = fixture.game("GKEP", 2, 2, 1);
+    final UUID otherGame = fixture.game("GKEP", 3, 2, 1);
     final UUID otherTeam = fixture.team(otherGame, "Keep", "keep.png");
     final UUID otherCategory = fixture.category(otherGame, sharedAlbum, otherTeam, 1, false);
     final UUID otherSchedule =
